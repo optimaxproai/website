@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Sistah-Friends | Member Dashboard</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#520074">
+<link rel="icon" href="assets/sistah-friends-logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--deep:#2a0548;--purple:#520074;--violet:#7a1fb8;--magenta:#e31379;--orange:#ff7a3d;--gold:#ffc83d;--green:#12a46b;--ink:#28162d;--muted:#6e6072;--line:#efe2f2;--soft:#fbf5ff;--blush:#fff2f7;
+--grad:linear-gradient(100deg,var(--purple),var(--magenta) 55%,var(--orange) 85%,var(--gold));--shadow:0 14px 40px rgba(62,0,92,.12)}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;font-family:Manrope,system-ui,sans-serif;font-size:17px;color:var(--ink);background:var(--soft);line-height:1.55;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;line-height:1.12;margin:0 0 .4em;color:var(--purple)}
+h2{font-size:1.7rem}h3{font-size:1.2rem}
+a{color:var(--purple)}img{max-width:100%;display:block}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:12px 24px;border-radius:999px;border:0;font:inherit;font-weight:800;cursor:pointer;text-decoration:none}
+.btn-primary{background:var(--grad);color:#fff;box-shadow:0 10px 26px rgba(227,19,121,.28)}
+.btn-dark{background:var(--purple);color:#fff}
+.btn-outline{background:#fff;color:var(--purple);box-shadow:inset 0 0 0 2px var(--purple)}
+.btn-sm{min-height:40px;padding:8px 16px;font-size:.92rem}
+.btn[disabled]{opacity:.55;cursor:not-allowed}
+.card{background:#fff;border:1px solid var(--line);border-radius:22px;padding:22px;box-shadow:var(--shadow)}
+.muted{color:var(--muted)}.small{font-size:.92rem}
+.eyebrow{font-size:.74rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--magenta)}
+label{display:block;font-weight:700;font-size:.95rem}
+input,select,textarea{width:100%;min-height:50px;margin-top:6px;padding:12px 14px;font:inherit;color:var(--ink);background:#fff;border:2px solid var(--line);border-radius:14px}
+input:focus,select:focus,textarea:focus{border-color:var(--violet);outline:none}
+textarea{min-height:90px;resize:vertical}
+.grid2{display:grid;gap:14px;grid-template-columns:1fr 1fr}
+@media(max-width:560px){.grid2{grid-template-columns:1fr}}
+.stack>*+*{margin-top:16px}
+
+/* LOGIN */
+#login{min-height:100vh;display:grid;place-items:center;padding:24px;background:linear-gradient(160deg,var(--deep),var(--purple) 55%,var(--magenta))}
+.login-card{width:min(440px,100%);background:#fff;border-radius:28px;padding:34px 28px;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.35)}
+.login-card img{height:64px;margin:0 auto 14px}
+.login-card h1{font-size:1.9rem}
+.code-input{text-align:center;font-size:2rem;letter-spacing:.5em;font-weight:800;padding-left:.5em}
+.msg{margin-top:12px;font-weight:700;min-height:1.4em}.msg.err{color:#b4123c}.msg.ok{color:var(--green)}
+
+/* APP SHELL */
+#app{min-height:100vh}
+.topbar{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.95);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.topbar .in{display:flex;align-items:center;gap:12px;height:68px;width:min(1100px,94%);margin:0 auto}
+.topbar img.logo{height:44px;width:auto}
+.spacer{flex:1}
+.iconbtn{position:relative;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;border:0;background:var(--soft);color:var(--purple);cursor:pointer;text-decoration:none}
+.badge{position:absolute;top:2px;right:0;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--magenta);color:#fff;font-size:.74rem;font-weight:800;display:grid;place-items:center;border:2px solid #fff}
+.avatar{width:46px;height:46px;border-radius:50%;object-fit:cover;background:var(--grad);color:#fff;display:grid;place-items:center;font-weight:800;border:0;cursor:pointer;overflow:hidden}
+.layout{width:min(1100px,94%);margin:0 auto;padding:22px 0 110px;display:grid;gap:22px;grid-template-columns:230px 1fr}
+.tabs{display:flex;flex-direction:column;gap:6px;position:sticky;top:90px;align-self:start}
+.tab{display:flex;align-items:center;gap:12px;padding:13px 16px;border-radius:16px;border:0;background:transparent;font:inherit;font-weight:800;color:var(--ink);cursor:pointer;text-align:left}
+.tab svg{flex:none}
+.tab[aria-selected=true]{background:#fff;color:var(--purple);box-shadow:var(--shadow)}
+.tab .badge{position:static;margin-left:auto;border:0}
+@media(max-width:820px){
+  .layout{grid-template-columns:1fr;padding-top:16px}
+  .tabs{position:fixed;left:0;right:0;bottom:0;top:auto;flex-direction:row;justify-content:space-around;gap:0;background:#fff;border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:45}
+  .tab{flex-direction:column;gap:2px;padding:6px 4px;font-size:.72rem;flex:1;align-items:center;text-align:center;border-radius:12px}
+  .tab[aria-selected=true]{box-shadow:none;background:var(--soft)}
+  .tab .badge{position:absolute;top:2px;left:calc(50% + 6px);margin:0}
+  .tab{position:relative}
+}
+.panel{display:none}.panel.on{display:block}
+.hero{background:var(--grad);color:#fff;border-radius:26px;padding:28px 26px;box-shadow:var(--shadow)}
+.hero h1{color:#fff;font-size:clamp(1.8rem,5vw,2.5rem);margin:0 0 6px}
+.hero p{margin:0;opacity:.95}
+.next{display:grid;gap:14px}
+.datebox{flex:none;width:68px;border-radius:16px;background:var(--soft);text-align:center;padding:8px 0;border:1px solid var(--line)}
+.datebox b{display:block;font-size:1.6rem;line-height:1.1;color:var(--purple)}
+.datebox span{font-size:.72rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--magenta)}
+.row{display:flex;gap:14px;align-items:flex-start}
+.pill{display:inline-block;padding:4px 12px;border-radius:999px;font-size:.78rem;font-weight:800;background:var(--blush);color:var(--magenta)}
+.pill.green{background:#e3f7ee;color:#0b7a50}.pill.gold{background:#fff4d3;color:#8a6200}
+.sec-title{display:flex;align-items:baseline;justify-content:space-between;margin:26px 0 12px}
+.sec-title h2{margin:0;font-size:1.4rem}
+.list>*+*{margin-top:12px}
+.ev{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}
+.ev .body{flex:1;min-width:200px}
+.ev h3{margin:0 0 2px;font-size:1.1rem}
+.note{padding:16px 18px;border-radius:18px;border:1px solid var(--line);background:#fff}
+.note.new{border-color:var(--magenta);background:var(--blush)}
+.note h3{margin:0 0 2px;font-size:1.05rem}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:9px 18px;border-radius:999px;border:2px solid var(--line);background:#fff;font:inherit;font-weight:800;color:var(--ink);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--purple);border-color:var(--purple);color:#fff}
+.circle{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.circle .ic{font-size:1.8rem}
+.spots{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.spot{display:block;text-decoration:none;color:var(--ink);padding:16px;border-radius:18px;background:#fff;border:1px solid var(--line)}
+.spot strong{color:var(--purple);display:block}
+.photo-row{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.photo-row .avatar{width:84px;height:84px;font-size:1.8rem;cursor:default}
+.empty{padding:22px;text-align:center;color:var(--muted);border:2px dashed var(--line);border-radius:18px;background:#fff}
+dialog{border:0;border-radius:24px;padding:26px;width:min(460px,92vw);box-shadow:0 30px 80px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(42,5,72,.55)}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--deep);color:#fff;padding:12px 20px;border-radius:999px;font-weight:700;z-index:99;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<main id="login" hidden>
+  <div class="login-card">
+    <img src="assets/sistah-friends-logo.png" alt="Sistah-Friends">
+    <h1>Welcome back, Sistah</h1>
+    <p class="muted" id="login-sub">Enter your email and we will send you a 6-digit code. No password needed.</p>
+    <form id="email-form" class="stack" style="text-align:left;margin-top:18px">
+      <label>Your email<input id="email" type="email" autocomplete="email" inputmode="email" required placeholder="you@example.com"></label>
+      <button class="btn btn-primary" style="width:100%" id="send-btn" type="submit">Send my code</button>
+    </form>
+    <form id="code-form" class="stack" style="text-align:left;margin-top:18px" hidden>
+      <label>6-digit code<input id="code" class="code-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required placeholder="------"></label>
+      <button class="btn btn-primary" style="width:100%" id="verify-btn" type="submit">Log in</button>
+      <button class="btn btn-outline" style="width:100%" id="back-btn" type="button">Use a different email</button>
+    </form>
+    <div class="msg" id="login-msg" role="status" aria-live="polite"></div>
+    <p class="small muted" style="margin-top:18px">New here? <a href="index.html#join">Join the sisterhood</a> or just enter your email above. We will set you up.</p>
+  </div>
+</main>
+
+<!-- APP -->
+<div id="app" hidden>
+  <header class="topbar"><div class="in">
+    <a href="index.html" aria-label="Sistah-Friends home"><img class="logo" src="assets/sistah-friends-logo.png" alt="Sistah-Friends"></a>
+    <div class="spacer"></div>
+    <a class="btn btn-outline btn-sm" id="admin-link" href="admin.html" hidden>Admin</a>
+    <button class="iconbtn" id="bell" aria-label="Notifications">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+      <span class="badge" id="bell-badge" hidden>0</span>
+    </button>
+    <button class="avatar" id="top-avatar" aria-label="My profile"></button>
+  </div></header>
+
+  <div class="layout">
+    <nav class="tabs" role="tablist" aria-label="Dashboard">
+      <button class="tab" role="tab" data-tab="home" aria-selected="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>Home</button>
+      <button class="tab" role="tab" data-tab="events" aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>Events</button>
+      <button class="tab" role="tab" data-tab="alerts" aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>Alerts<span class="badge" id="tab-badge" hidden>0</span></button>
+      <button class="tab" role="tab" data-tab="circles" aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.5"/><path d="M2.5 20c.5-4 3-6 6.5-6s6 2 6.5 6M16 14c3 0 5 1.6 5.5 5"/></svg>Circles</button>
+      <button class="tab" role="tab" data-tab="me" aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4.5 4-7 8-7s7.2 2.5 8 7"/></svg>My Profile</button>
+    </nav>
+
+    <main>
+      <!-- HOME -->
+      <section class="panel on" id="p-home">
+        <div class="hero"><h1 id="hello">Hey, Sistah</h1><p>Here is what is happening in your sisterhood.</p></div>
+        <div class="sec-title"><h2>Next gathering</h2><a href="#" data-go="events">See all events</a></div>
+        <div id="home-next"></div>
+        <div class="sec-title"><h2>What is new</h2><a href="#" data-go="alerts">All alerts</a></div>
+        <div class="list" id="home-news"></div>
+        <div class="sec-title"><h2>Bring a friend</h2></div>
+        <div class="card stack">
+          <p style="margin:0">You came as a friend and left as a sistah. Invite someone to do the same. Share your personal link:</p>
+          <input id="ref-link" readonly aria-label="Your invite link">
+          <div class="row" style="flex-wrap:wrap">
+            <button class="btn btn-primary btn-sm" id="copy-ref" type="button">Copy link</button>
+            <button class="btn btn-outline btn-sm" id="share-ref" type="button">Share</button>
+            <span class="pill green" id="ref-count">0 friends joined</span>
+          </div>
+        </div>
+        <div class="sec-title"><h2>Sistah Spotlight</h2><a href="index.html#spotlight">Add yours</a></div>
+        <div class="spots" id="home-spots"></div>
+      </section>
+
+      <!-- EVENTS -->
+      <section class="panel" id="p-events">
+        <h2>Events</h2>
+        <div class="list" id="ev-list"></div>
+        <p style="margin-top:18px"><a class="btn btn-outline btn-sm" href="index.html#share-event">Share an event</a></p>
+        <div class="sec-title"><h2>My RSVPs</h2></div>
+        <div class="list" id="my-rsvps"></div>
+      </section>
+
+      <!-- ALERTS -->
+      <section class="panel" id="p-alerts">
+        <div class="sec-title" style="margin-top:0"><h2>Notifications</h2><button class="link" id="mark-read" style="background:none;border:0;font:inherit;font-weight:800;color:var(--magenta);cursor:pointer">Mark all read</button></div>
+        <div class="list" id="alerts-list"></div>
+      </section>
+
+      <!-- CIRCLES -->
+      <section class="panel" id="p-circles">
+        <h2>Your Circles</h2>
+        <p class="muted">Circles are small groups built around what we love. Join the ones you like and we will tell you when something fits.</p>
+        <div class="list" id="circle-list"></div>
+        <div class="card" style="margin-top:18px;background:var(--blush)">
+          <h3>Circle chat is coming</h3>
+          <p style="margin:0 0 12px">Each Circle will get its own private board where members can post and reply. Until then, keep the conversation going in our Facebook group.</p>
+          <a class="btn btn-dark btn-sm" href="https://www.facebook.com/groups/6014113731982285" target="_blank" rel="noopener">Open the Facebook Group</a>
+        </div>
+      </section>
+
+      <!-- PROFILE -->
+      <section class="panel" id="p-me">
+        <h2>My Profile</h2>
+        <form id="profile-form" class="card stack">
+          <div class="photo-row">
+            <div class="avatar" id="pf-avatar"></div>
+            <div><label class="btn btn-outline btn-sm" style="cursor:pointer">Change photo<input id="photo" type="file" accept="image/*" hidden></label>
+            <div class="small muted" style="margin-top:6px">A friendly smiling face helps Sistahs recognize you.</div></div>
+          </div>
+          <div class="grid2">
+            <label>First name<input id="f-first" autocomplete="given-name" required></label>
+            <label>Last name<input id="f-last" autocomplete="family-name"></label>
+          </div>
+          <div class="grid2">
+            <label>Email<input id="f-email" disabled></label>
+            <label>Phone<input id="f-phone" type="tel" autocomplete="tel"></label>
+          </div>
+          <div class="grid2">
+            <label>City<input id="f-city" autocomplete="address-level2"></label>
+            <label>State<input id="f-state" autocomplete="address-level1" maxlength="2" placeholder="GA"></label>
+          </div>
+          <div class="grid2">
+            <label>Birthday month<select id="f-bmonth"><option value="">Choose</option></select></label>
+            <label>Birthday day<select id="f-bday"><option value="">Choose</option></select></label>
+          </div>
+          <div><label>What do you like? <span class="muted small">(tap all that apply)</span></label><div class="chips" id="f-interests" style="margin-top:8px"></div></div>
+          <label>What I can offer Sistahs<textarea id="f-offer" placeholder="Skills, services, advice, a listening ear..."></textarea></label>
+          <label>What I am looking for<textarea id="f-looking" placeholder="Recommendations, collaborators, support..."></textarea></label>
+          <label>My business or project (optional)<input id="f-business" placeholder="Name or website, e.g. mybusiness.com"></label>
+          <div><label>Tell me when something is happening by</label>
+            <div class="chips" style="margin-top:8px">
+              <button type="button" class="chip" id="n-email" aria-pressed="true">Email</button>
+              <button type="button" class="chip" id="n-text" aria-pressed="false">Text message</button>
+            </div></div>
+          <button class="btn btn-primary" type="submit" id="save-btn">Save my profile</button>
+        </form>
+        <p style="margin-top:20px"><button class="btn btn-outline" id="signout" type="button">Log out</button></p>
+      </section>
+    </main>
+  </div>
+</div>
+
+<dialog id="rsvp-dlg">
+  <form method="dialog" id="rsvp-form" class="stack">
+    <h3 id="rsvp-title">RSVP</h3>
+    <p class="muted small" id="rsvp-when" style="margin:0"></p>
+    <label>Additional guests (bring a friend!)
+      <select id="rsvp-guests"><option>0</option><option>1</option><option>2</option><option>3</option></select></label>
+    <label>Guest names<input id="rsvp-names" placeholder="Optional"></label>
+    <label>Dietary or accessibility notes<input id="rsvp-notes" placeholder="Optional"></label>
+    <div class="row" style="flex-wrap:wrap">
+      <button class="btn btn-primary" id="rsvp-go" value="go" type="submit">Count me in</button>
+      <button class="btn btn-outline" value="cancel" type="button" id="rsvp-cancel">Cancel</button>
+    </div>
+  </form>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+const SB_URL = "https://zdgybkbbwrvelarijeye.supabase.co";
+const SB_KEY = "sb_publishable_C1cVm0nIpr9V4IG_J7aLsA_W4RLA-Bx"; // public key; row-level security protects the data
+const sb = supabase.createClient(SB_URL, SB_KEY, { auth:{ persistSession:true, autoRefreshToken:true, detectSessionInUrl:false } });
+
+const $ = (s,r=document)=>r.querySelector(s), $$ = (s,r=document)=>[...r.querySelectorAll(s)];
+const esc = v => String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad = n => String(n).padStart(2,"0");
+const todayISO = (()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`})();
+const parseISO = s => { const [y,m,d]=s.split("-").map(Number); return new Date(y,m-1,d); };
+const fmtLong = s => parseISO(s).toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"});
+const fmtTime = t => { if(!t) return ""; let [h,m]=t.split(":").map(Number); const ap=h>=12?"PM":"AM"; h=h%12||12; return `${h}:${pad(m)} ${ap}`; };
+const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const safeUrl = u => /^https?:\/\//i.test(u||"") ? u : "";
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2600);}
+
+const CIRCLES = [
+  {name:"Friendship",ic:"💜",desc:"Meet new Sistahs and build real friendships."},
+  {name:"Local Events",ic:"📍",desc:"Atlanta happenings, pop-ups and community days."},
+  {name:"Travel",ic:"✈️",desc:"Girl trips, day trips and travel tips."},
+  {name:"Dining",ic:"🍷",desc:"Brunches, tastings and Black-owned restaurants."},
+  {name:"Wellness",ic:"🌿",desc:"Fitness, self-care, mind and body."},
+  {name:"Culture",ic:"🎭",desc:"Books, art, music and history."},
+  {name:"Circles",ic:"🫶",desc:"Small-group meetups and book clubs."},
+  {name:"Giving Back",ic:"🎁",desc:"Drives, volunteering and donations."}
+];
+
+let me=null, profile=null, events=[], rsvps=[], news=[], spots=[], pendingEvent=null;
+
+/* ---------- LOGIN ---------- */
+let loginEmail="";
+const loginMsg=(t,c)=>{const m=$("#login-msg");m.textContent=t||"";m.className="msg "+(c||"");};
+$("#email-form").addEventListener("submit", async e=>{
+  e.preventDefault();
+  loginEmail=$("#email").value.trim().toLowerCase();
+  const b=$("#send-btn"); b.disabled=true; b.textContent="Sending...";
+  const {error}=await sb.auth.signInWithOtp({email:loginEmail,options:{shouldCreateUser:true}});
+  b.disabled=false; b.textContent="Send my code";
+  if(error){ loginMsg("We could not send the code. "+(error.message||"Please try again."),"err"); return; }
+  $("#email-form").hidden=true; $("#code-form").hidden=false;
+  $("#login-sub").textContent="We sent a 6-digit code to "+loginEmail+". It can take a minute. Check spam too.";
+  loginMsg("Code sent.","ok"); $("#code").focus();
+});
+$("#back-btn").addEventListener("click",()=>{ $("#code-form").hidden=true; $("#email-form").hidden=false; $("#login-sub").textContent="Enter your email and we will send you a 6-digit code. No password needed."; loginMsg(""); });
+$("#code-form").addEventListener("submit", async e=>{
+  e.preventDefault();
+  const b=$("#verify-btn"); b.disabled=true; b.textContent="Checking...";
+  const {error}=await sb.auth.verifyOtp({email:loginEmail,token:$("#code").value.trim(),type:"email"});
+  b.disabled=false; b.textContent="Log in";
+  if(error){ loginMsg("That code did not work. Check it and try again, or request a new one.","err"); return; }
+  loginMsg(""); await boot();
+});
+
+/* ---------- BOOT ---------- */
+async function boot(){
+  const {data:{session}}=await sb.auth.getSession();
+  if(!session){ $("#app").hidden=true; $("#login").hidden=false; return; }
+  me=session.user;
+  const {data,error}=await sb.rpc("sf_claim_profile");
+  if(error){ console.error(error); $("#login").hidden=false; loginMsg("We could not load your profile. Please try again.","err"); return; }
+  profile=data;
+  $("#login").hidden=true; $("#app").hidden=false;
+  sb.rpc("sf_is_admin").then(r=>{ if(r.data===true) $("#admin-link").hidden=false; });
+  paintProfileHeader(); buildProfileForm(); renderCircles();
+  await loadAll(); renderAll();
+}
+async function loadAll(){
+  const [ev,rs,nw,sp,rc]=await Promise.all([
+    sb.from("sf_events").select("id,title,category,host,event_date,start_time,end_time,venue,address,cost,link,description,official,featured").eq("status","approved").gte("event_date",todayISO).order("event_date",{ascending:true}).limit(60),
+    sb.from("sf_rsvps").select("id,event_name,guest_count,created_at").order("created_at",{ascending:false}).limit(100),
+    sb.from("sf_announcements").select("id,title,body,link,audience,pinned,created_at").order("created_at",{ascending:false}).limit(50),
+    sb.from("sf_spotlight").select("id,name,member_name,url,blurb,kind,featured").eq("status","approved").order("featured",{ascending:false}).order("created_at",{ascending:false}).limit(12),
+    sb.rpc("sf_my_referral_count")
+  ]);
+  events=ev.data||[]; rsvps=rs.data||[]; news=nw.data||[]; spots=sp.data||[];
+  const n=rc.data||0; $("#ref-count").textContent=n+(n===1?" friend joined":" friends joined");
+}
+
+/* ---------- RENDER ---------- */
+const initials=()=>((profile.first_name||"S")[0]+((profile.last_name||"")[0]||"")).toUpperCase();
+function avatarInto(el){ el.innerHTML=profile.photo_url?`<img src="${esc(profile.photo_url)}" alt="" style="width:100%;height:100%;object-fit:cover">`:esc(initials()); }
+function paintProfileHeader(){
+  avatarInto($("#top-avatar")); avatarInto($("#pf-avatar"));
+  $("#hello").textContent="Hey, "+(profile.first_name||"Sistah")+" 💜";
+  $("#ref-link").value="https://optimaxproai.com/sistahfriends/?ref="+(profile.referral_code||"");
+}
+const myNews=()=>news.filter(n=>!n.audience||n.audience==="all"||(profile.interests||[]).includes(n.audience));
+const unreadCount=()=>myNews().filter(n=>new Date(n.created_at)>new Date(profile.notifications_seen_at)).length;
+const hasRsvp=ev=>rsvps.some(r=>(r.event_name||"").startsWith(ev.title+" — "));
+function eventWhen(e){ return fmtLong(e.event_date)+(e.start_time?" · "+fmtTime(e.start_time):"")+(e.end_time?" – "+fmtTime(e.end_time):""); }
+function eventCard(e,big){
+  const d=parseISO(e.event_date), going=hasRsvp(e);
+  const where=[e.venue,e.address].filter(Boolean).join(" · ");
+  return `<article class="card"><div class="ev">
+    <div class="datebox"><span>${d.toLocaleDateString("en-US",{month:"short"})}</span><b>${d.getDate()}</b></div>
+    <div class="body">
+      <div>${e.official?'<span class="pill gold">Official gathering</span>':`<span class="pill">${esc(e.category||"Community event")}</span>`}${going?' <span class="pill green">You are going ✓</span>':''}</div>
+      <h3 style="margin-top:6px">${esc(e.title)}</h3>
+      <div class="muted small">${esc(eventWhen(e))}${where?"<br>"+esc(where):""}${e.cost?"<br>"+esc(e.cost):""}</div>
+      ${big&&e.description?`<p style="margin:10px 0 0">${esc(e.description)}</p>`:""}
+    </div>
+    <div class="row" style="flex-wrap:wrap">
+      ${going?"":`<button class="btn btn-primary btn-sm" data-rsvp="${esc(e.id)}">RSVP</button>`}
+      ${safeUrl(e.link)?`<a class="btn btn-outline btn-sm" href="${esc(e.link)}" target="_blank" rel="noopener noreferrer">Details</a>`:""}
+    </div></div></article>`;
+}
+function newsCard(n){
+  const isNew=new Date(n.created_at)>new Date(profile.notifications_seen_at);
+  const d=new Date(n.created_at).toLocaleDateString("en-US",{month:"short",day:"numeric"});
+  const inner=`<h3>${esc(n.title)}${n.pinned?' 📌':''}</h3>${n.body?`<div>${esc(n.body)}</div>`:""}<div class="muted small" style="margin-top:4px">${esc(d)}${n.audience&&n.audience!=="all"?" · "+esc(n.audience)+" Circle":""}</div>`;
+  const l=n.link||""; const ok=safeUrl(l)||l.startsWith("index.html");
+  return ok?`<a class="note ${isNew?"new":""}" style="display:block;color:inherit;text-decoration:none" href="${esc(l)}">${inner}</a>`:`<div class="note ${isNew?"new":""}">${inner}</div>`;
+}
+function renderAll(){
+  const up=events;
+  const featured=up.find(e=>e.featured)||up.find(e=>e.official)||up[0];
+  $("#home-next").innerHTML=featured?eventCard(featured,true):`<div class="empty">No gatherings are on the calendar yet. Check back soon, or <a href="index.html#share-event">share an event</a>.</div>`;
+  const mine=myNews();
+  $("#home-news").innerHTML=mine.slice(0,3).map(newsCard).join("")||`<div class="empty">You are all caught up.</div>`;
+  $("#home-spots").innerHTML=spots.length?spots.map(s=>{const u=safeUrl(s.url);const inner=`<strong>${esc(s.name)}</strong>${s.member_name?`<span class="muted small">by ${esc(s.member_name)}</span>`:""}${s.blurb?`<div class="small" style="margin-top:4px">${esc(s.blurb)}</div>`:""}`;return u?`<a class="spot" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${inner}</a>`:`<div class="spot">${inner}</div>`;}).join(""):`<div class="empty" style="grid-column:1/-1">Spotlight listings will appear here.</div>`;
+  $("#ev-list").innerHTML=up.map(e=>eventCard(e,true)).join("")||`<div class="empty">No upcoming events yet.</div>`;
+  $("#my-rsvps").innerHTML=rsvps.map(r=>`<div class="note"><h3>${esc((r.event_name||"").split(" — ")[0])}</h3><div class="muted small">${esc((r.event_name||"").split(" — ").slice(1).join(" · "))}${r.guest_count&&r.guest_count!=="0"?" · +"+esc(r.guest_count)+" guest(s)":""}</div></div>`).join("")||`<div class="empty">You have not RSVP'd to anything yet.</div>`;
+  $("#alerts-list").innerHTML=mine.map(newsCard).join("")||`<div class="empty">You are all caught up.</div>`;
+  const u=unreadCount();
+  ["#bell-badge","#tab-badge"].forEach(s=>{const b=$(s);b.textContent=u;b.hidden=u===0;});
+}
+function renderCircles(){
+  const mine=profile.interests||[];
+  $("#circle-list").innerHTML=CIRCLES.map(c=>{const on=mine.includes(c.name);
+    return `<div class="card circle"><div class="row"><span class="ic" aria-hidden="true">${c.ic}</span><div><h3 style="margin:0">${esc(c.name)}</h3><div class="muted small">${esc(c.desc)}</div></div></div>
+    <button class="btn ${on?"btn-dark":"btn-outline"} btn-sm" data-circle="${esc(c.name)}" aria-pressed="${on}">${on?"Joined ✓":"Join"}</button></div>`;}).join("");
+}
+
+/* ---------- ACTIONS ---------- */
+function go(tab){
+  $$(".tab").forEach(t=>t.setAttribute("aria-selected",t.dataset.tab===tab));
+  $$(".panel").forEach(p=>p.classList.toggle("on",p.id==="p-"+tab));
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+$$(".tab").forEach(t=>t.addEventListener("click",()=>go(t.dataset.tab)));
+$("#bell").addEventListener("click",()=>go("alerts"));
+$("#top-avatar").addEventListener("click",()=>go("me"));
+document.addEventListener("click",e=>{
+  const g=e.target.closest("[data-go]"); if(g){e.preventDefault();go(g.dataset.go);return;}
+  const r=e.target.closest("[data-rsvp]"); if(r){openRsvp(r.dataset.rsvp);return;}
+  const c=e.target.closest("[data-circle]"); if(c){toggleCircle(c.dataset.circle);}
+});
+async function saveInterests(list){
+  const {error}=await sb.from("sf_profiles").update({interests:list}).eq("id",me.id);
+  if(error){toast("Could not save. Please try again.");return false;}
+  profile.interests=list; return true;
+}
+async function toggleCircle(name){
+  const cur=new Set(profile.interests||[]); cur.has(name)?cur.delete(name):cur.add(name);
+  if(await saveInterests([...cur])){ renderCircles(); syncChips(); renderAll(); toast(cur.has(name)?"Joined "+name:"Left "+name); }
+}
+function openRsvp(id){
+  pendingEvent=events.find(e=>e.id===id); if(!pendingEvent) return;
+  $("#rsvp-title").textContent=pendingEvent.title; $("#rsvp-when").textContent=eventWhen(pendingEvent);
+  $("#rsvp-guests").value="0"; $("#rsvp-names").value=""; $("#rsvp-notes").value="";
+  $("#rsvp-dlg").showModal();
+}
+$("#rsvp-cancel").addEventListener("click",()=>$("#rsvp-dlg").close());
+$("#rsvp-form").addEventListener("submit",async e=>{
+  e.preventDefault(); if(!pendingEvent) return;
+  const b=$("#rsvp-go"); b.disabled=true; b.textContent="Saving...";
+  const ev=pendingEvent;
+  const row={event_name:`${ev.title} — ${fmtLong(ev.event_date)}${ev.venue?" — "+ev.venue:""}`,
+    name:((profile.first_name||"")+" "+(profile.last_name||"")).trim(), email:profile.email, phone:profile.phone||"",
+    guest_count:$("#rsvp-guests").value, guest_names:$("#rsvp-names").value.trim(), notes:$("#rsvp-notes").value.trim(),
+    user_id:me.id, extra:{source:"member-dashboard"}};
+  const {error}=await sb.from("sf_rsvps").insert(row);
+  b.disabled=false; b.textContent="Count me in";
+  if(error){toast("Could not save your RSVP. Please try again.");return;}
+  $("#rsvp-dlg").close(); toast("You are on the list! 🎉");
+  const rs=await sb.from("sf_rsvps").select("id,event_name,guest_count,created_at").order("created_at",{ascending:false}).limit(100);
+  rsvps=rs.data||rsvps; renderAll();
+});
+$("#mark-read").addEventListener("click",async()=>{
+  const now=new Date().toISOString();
+  const {error}=await sb.from("sf_profiles").update({notifications_seen_at:now}).eq("id",me.id);
+  if(!error){profile.notifications_seen_at=now;renderAll();toast("All caught up");}
+});
+$("#copy-ref").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("#ref-link").value);toast("Link copied");}catch(_){$("#ref-link").select();toast("Press copy on your keyboard");}});
+$("#share-ref").addEventListener("click",async()=>{
+  const data={title:"Sistah-Friends",text:"Come as a friend. Leave as a sistah. Join me at Sistah-Friends!",url:$("#ref-link").value};
+  if(navigator.share){try{await navigator.share(data);}catch(_){}}else{$("#copy-ref").click();}
+});
+
+/* ---------- PROFILE FORM ---------- */
+function buildProfileForm(){
+  $("#f-bmonth").innerHTML='<option value="">Choose</option>'+MONTHS.map(m=>`<option>${m}</option>`).join("");
+  $("#f-bday").innerHTML='<option value="">Choose</option>'+Array.from({length:31},(_,i)=>`<option>${i+1}</option>`).join("");
+  $("#f-interests").innerHTML=CIRCLES.map(c=>`<button type="button" class="chip" data-int="${esc(c.name)}" aria-pressed="false">${c.ic} ${esc(c.name)}</button>`).join("");
+  $("#f-interests").addEventListener("click",e=>{const b=e.target.closest("[data-int]");if(b)b.setAttribute("aria-pressed",b.getAttribute("aria-pressed")!=="true");});
+  ["n-email","n-text"].forEach(id=>$("#"+id).addEventListener("click",e=>e.currentTarget.setAttribute("aria-pressed",e.currentTarget.getAttribute("aria-pressed")!=="true")));
+  const p=profile;
+  $("#f-first").value=p.first_name||""; $("#f-last").value=p.last_name||""; $("#f-email").value=p.email||"";
+  $("#f-phone").value=p.phone||""; $("#f-city").value=p.city||""; $("#f-state").value=p.state||"";
+  $("#f-bmonth").value=p.birthday_month||""; $("#f-bday").value=p.birthday_day||"";
+  $("#f-offer").value=p.offer||""; $("#f-looking").value=p.looking_for||""; $("#f-business").value=p.business||"";
+  $("#n-email").setAttribute("aria-pressed",p.notify_email!==false); $("#n-text").setAttribute("aria-pressed",!!p.notify_text);
+  syncChips();
+}
+function syncChips(){ const mine=profile.interests||[]; $$("#f-interests [data-int]").forEach(b=>b.setAttribute("aria-pressed",mine.includes(b.dataset.int))); }
+$("#profile-form").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const b=$("#save-btn"); b.disabled=true; b.textContent="Saving...";
+  const upd={first_name:$("#f-first").value.trim(),last_name:$("#f-last").value.trim(),phone:$("#f-phone").value.trim(),
+    city:$("#f-city").value.trim(),state:$("#f-state").value.trim().toUpperCase(),
+    birthday_month:$("#f-bmonth").value,birthday_day:$("#f-bday").value,
+    interests:$$("#f-interests [data-int]").filter(x=>x.getAttribute("aria-pressed")==="true").map(x=>x.dataset.int),
+    offer:$("#f-offer").value.trim(),looking_for:$("#f-looking").value.trim(),business:$("#f-business").value.trim(),
+    notify_email:$("#n-email").getAttribute("aria-pressed")==="true",notify_text:$("#n-text").getAttribute("aria-pressed")==="true"};
+  const {error}=await sb.from("sf_profiles").update(upd).eq("id",me.id);
+  b.disabled=false; b.textContent="Save my profile";
+  if(error){toast("Could not save. Please try again.");return;}
+  Object.assign(profile,upd); paintProfileHeader(); renderCircles(); renderAll(); toast("Profile saved 💜");
+});
+$("#photo").addEventListener("change",async e=>{
+  const f=e.target.files[0]; if(!f) return;
+  if(!f.type.startsWith("image/")){toast("Please choose an image.");return;}
+  toast("Uploading photo...");
+  try{
+    const bmp=await createImageBitmap(f); const s=Math.min(1,640/Math.max(bmp.width,bmp.height));
+    const cv=document.createElement("canvas"); cv.width=Math.round(bmp.width*s); cv.height=Math.round(bmp.height*s);
+    cv.getContext("2d").drawImage(bmp,0,0,cv.width,cv.height);
+    const blob=await new Promise(r=>cv.toBlob(r,"image/jpeg",.85));
+    const path=`${me.id}/avatar-${Date.now()}.jpg`;
+    const up=await sb.storage.from("avatars").upload(path,blob,{contentType:"image/jpeg",upsert:true});
+    if(up.error) throw up.error;
+    const url=sb.storage.from("avatars").getPublicUrl(path).data.publicUrl;
+    const {error}=await sb.from("sf_profiles").update({photo_url:url}).eq("id",me.id);
+    if(error) throw error;
+    profile.photo_url=url; paintProfileHeader(); toast("Photo updated");
+  }catch(err){console.error(err);toast("Photo upload failed. Please try again.");}
+});
+$("#signout").addEventListener("click",async()=>{await sb.auth.signOut();location.href="index.html";});
+
+boot();
+</script>
+</body>
+</html>

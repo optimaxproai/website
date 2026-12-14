@@ -319,6 +319,7 @@ footer h4{color:var(--gold);margin:0 0 8px;font-size:.8rem;letter-spacing:.14em;
       <a href="#circles">Circles</a>
       <a href="#spotlight">Spotlight</a>
       <a href="#impact">Give Back</a>
+      <a class="btn btn-outline btn-sm" href="members.html">Log in</a>
       <a class="btn btn-primary btn-sm" href="#join" data-choice="Refer a Friend" style="color:#fff">Join / Refer</a>
     </nav>
   </div>
@@ -813,11 +814,11 @@ const SF_DB = (function(){
   }
   async function loadEvents(){
     try{
-      const r = await fetch(REST + "sf_events?select=id,title,category,host,event_date,start_time,end_time,venue,address,cost,link,flyer,description,official&order=event_date.asc&limit=300", {headers:H});
+      const r = await fetch(REST + "sf_events?select=id,title,category,host,event_date,start_time,end_time,venue,address,cost,link,flyer,description,official,featured&order=event_date.asc&limit=300", {headers:H});
       if(!r.ok) return [];
       return (await r.json()).map(e => ({ id:e.id, title:e.title, category:e.category, official:!!e.official, date:e.event_date,
         start:e.start_time||"", end:e.end_time||"", venue:e.venue||"", address:e.address||"", host:e.host||"",
-        description:e.description||"", link:e.link||"", flyer:e.flyer||"", cost:e.cost||"" }));
+        description:e.description||"", link:e.link||"", flyer:e.flyer||"", cost:e.cost||"", featured:!!e.featured }));
     }catch(_){ return []; }
   }
   async function loadSpotlight(){
@@ -967,7 +968,7 @@ function renderMonth(){
 
 function updateFeatured(){
   const upcoming = ALL_EVENTS.filter(e => e.date >= todayISO).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
-  const next = upcoming.find(e=>e.official) || upcoming[0];
+  const next = upcoming.find(e=>e.featured) || upcoming.find(e=>e.official) || upcoming[0];
   const bar = $("#next-bar-text");
   if(next){
     $("#next-bar .tag").textContent = next.official ? "Next Gathering" : "Coming Up";
@@ -1171,6 +1172,19 @@ $("#fulfillment").addEventListener("change", e => { const ship=e.target.value.st
 
 /* ---------- Boot ---------- */
 renderProducts(); renderCart(); renderCalendar(); updateFeatured(); SF_DB.loadSpotlight();
+/* ---------- Shop items from Supabase (admin-managed) + referral link capture ---------- */
+(function(){
+  try{ const r=new URLSearchParams(location.search).get("ref"); if(r){ const i=document.querySelector('input[name="Referred By"]'); if(i) i.value=r.slice(0,40); } }catch(_){}
+  fetch(SF_SUPABASE_URL+"/rest/v1/sf_shop_items?select=name,kind,price,blurb,colors,sizes&order=sort.asc",
+    {headers:{"apikey":SF_SUPABASE_KEY,"Authorization":"Bearer "+SF_SUPABASE_KEY}})
+    .then(r=>r.ok?r.json():[]).then(rows=>{
+      if(!rows||!rows.length) return;
+      SF_PRODUCTS.splice(0,SF_PRODUCTS.length,...rows.map(x=>({item:x.name,kind:ART[x.kind]?x.kind:"tee",price:Number(x.price),blurb:x.blurb||"",
+        colors:(x.colors&&x.colors.length)?x.colors:[["Black","#1d1520"]],sizes:(x.sizes&&x.sizes.length)?x.sizes:["One Size"]})));
+      renderProducts();
+    }).catch(()=>{});
+})();
+
 loadSheetEvents().then(list => {
   const clean = list.filter(e => e && e.title && /^\d{4}-\d{2}-\d{2}$/.test(e.date));
   ALL_EVENTS = [...SF_ARCHIVE, ...clean.filter(e => !SF_ARCHIVE.some(a => a.title===e.title && a.date===e.date))];
