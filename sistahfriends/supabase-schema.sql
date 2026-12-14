@@ -74,3 +74,42 @@ create policy "public insert pending" on public.sf_spotlight for insert to anon,
 create policy "read approved" on public.sf_spotlight for select to anon, authenticated using (status = 'approved');
 
 -- To approve a Spotlight listing: Table Editor > sf_spotlight > change status to "approved".
+-- Sistah-Friends add-on: events calendar + merch orders. Run AFTER the v2 SQL. Safe to re-run.
+
+create table if not exists public.sf_events (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  title text, category text, host text,
+  event_date date, start_time text, end_time text,
+  venue text, address text, cost text, link text, flyer text, description text,
+  official boolean not null default false,
+  submitter_name text, submitter_email text, submitter_phone text,
+  status text not null default 'pending' check (status in ('pending','approved','rejected')),
+  extra jsonb not null default '{}'::jsonb
+);
+
+create table if not exists public.sf_orders (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  name text, email text, phone text,
+  fulfillment text, shipping_address text, notes text,
+  order_summary text, order_total text,
+  status text not null default 'new',
+  extra jsonb not null default '{}'::jsonb
+);
+
+alter table public.sf_events enable row level security;
+alter table public.sf_orders enable row level security;
+
+drop policy if exists "public insert pending" on public.sf_events;
+drop policy if exists "read approved" on public.sf_events;
+drop policy if exists "public insert" on public.sf_orders;
+
+create policy "public insert pending" on public.sf_events for insert to anon, authenticated
+  with check (status = 'pending' and official = false);
+create policy "read approved" on public.sf_events for select to anon, authenticated
+  using (status = 'approved');
+create policy "public insert" on public.sf_orders for insert to anon, authenticated with check (true);
+
+-- To publish an event: Table Editor > sf_events > set status to "approved".
+-- To add an official gathering yourself: insert a row with official = true, status = approved.
