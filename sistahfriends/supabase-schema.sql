@@ -113,3 +113,21 @@ create policy "public insert" on public.sf_orders for insert to anon, authentica
 
 -- To publish an event: Table Editor > sf_events > set status to "approved".
 -- To add an official gathering yourself: insert a row with official = true, status = approved.
+-- Sistah-Friends announcements (powers the bell icon). Safe to re-run.
+create table if not exists public.sf_announcements (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  title text not null,
+  body text,
+  link text,
+  published boolean not null default true
+);
+alter table public.sf_announcements enable row level security;
+drop policy if exists "read published" on public.sf_announcements;
+create policy "read published" on public.sf_announcements for select to anon, authenticated using (published = true);
+
+insert into public.sf_announcements (title, body, link) values
+  ('Welcome to Sistah-Friends', 'Come as a friend. Leave as a sistah. Check the calendar for our next gathering.', '#calendar');
+
+-- To post an announcement: Table Editor > sf_announcements > Insert row (title, body, optional link).
+-- To hide one: set published to false.

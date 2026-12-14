@@ -276,6 +276,22 @@ footer h4{color:var(--gold);margin:0 0 8px;font-size:.8rem;letter-spacing:.14em;
 .sf-spot-item span{font-size:.85rem;opacity:.75}
 .sf-spot-empty{grid-column:1/-1;margin:0;text-align:center;color:#4C1D95}
 </style>
+<style>
+.bell-wrap{position:relative;margin-left:auto;margin-right:8px}
+.bell-btn{position:relative;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;border:0;background:var(--soft);color:var(--purple);cursor:pointer}
+.bell-btn:hover{background:#e9d8fb}
+.bell-dot{position:absolute;top:8px;right:9px;width:11px;height:11px;border-radius:50%;background:#FFB020;border:2px solid #fff}
+.bell-panel{position:absolute;right:0;top:56px;width:min(340px,calc(100vw - 32px));max-height:70vh;overflow:auto;background:#fff;border:1px solid #e6d9f7;border-radius:16px;box-shadow:0 12px 32px rgba(76,29,149,.22);z-index:60}
+.bell-title{padding:14px 16px;font-weight:800;color:#4C1D95;border-bottom:1px solid #f0e6fb}
+.bell-item{display:block;padding:12px 16px;border-bottom:1px solid #f7f0fd;color:#241220;text-decoration:none}
+.bell-item:last-child{border-bottom:0}
+.bell-item strong{display:block;color:#4C1D95}
+.bell-item span{display:block;font-size:.92rem;margin-top:2px}
+.bell-item small{display:block;opacity:.6;margin-top:4px}
+.bell-item.new{background:#faf5ff}
+.bell-empty{margin:0;padding:16px;text-align:center;color:#4C1D95}
+@media(min-width:861px){.bell-wrap{margin-left:12px}}
+</style>
 </head>
 <body>
 <div class="top-strip"></div>
@@ -285,6 +301,16 @@ footer h4{color:var(--gold);margin:0 0 8px;font-size:.8rem;letter-spacing:.14em;
 <header class="site">
   <div class="wrap head">
     <a class="brand" href="#top" aria-label="Sistah-Friends home"><img src="assets/sistah-friends-logo.png" alt="Sistah-Friends — Sisterhood, Support, Success" width="90" height="52"></a>
+    <div class="bell-wrap" id="bell-wrap">
+      <button class="bell-btn" id="bell-btn" type="button" aria-label="Notifications" aria-expanded="false" aria-controls="bell-panel">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+        <span class="bell-dot" id="bell-dot" hidden></span>
+      </button>
+      <div class="bell-panel" id="bell-panel" hidden role="region" aria-label="Notifications">
+        <div class="bell-title">Notifications</div>
+        <div id="bell-list"><p class="bell-empty">Loading...</p></div>
+      </div>
+    </div>
     <button class="menu-btn" id="menu-btn" aria-expanded="false" aria-controls="main-nav">Menu</button>
     <nav class="main" id="main-nav" aria-label="Primary">
       <a href="#calendar">Calendar</a>
@@ -1150,6 +1176,43 @@ loadSheetEvents().then(list => {
   ALL_EVENTS = [...SF_ARCHIVE, ...clean.filter(e => !SF_ARCHIVE.some(a => a.title===e.title && a.date===e.date))];
   renderCalendar(); updateFeatured();
 });
+
+/* ---------- Notification bell (announcements) ---------- */
+(function(){
+  const btn=document.getElementById("bell-btn"), panel=document.getElementById("bell-panel"),
+        dot=document.getElementById("bell-dot"), list=document.getElementById("bell-list");
+  if(!btn) return;
+  const KEY="sf_bell_seen";
+  const get=()=>{ try{ return localStorage.getItem(KEY)||""; }catch(_){ return ""; } };
+  const set=v=>{ try{ localStorage.setItem(KEY,v); }catch(_){} };
+  const esc=v=>String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  let items=[];
+  const newest=()=>items.length?items[0].created_at:"";
+  const unread=()=>{ const seen=get(); return items.filter(i=>!seen||i.created_at>seen); };
+  function paint(){
+    const seen=get();
+    list.innerHTML=items.length?items.map(i=>{
+      const safe=i.link&&(/^https?:\/\//i.test(i.link)||i.link.charAt(0)==="#");
+      const d=new Date(i.created_at).toLocaleDateString("en-US",{month:"short",day:"numeric"});
+      const inner='<strong>'+esc(i.title)+'</strong>'+(i.body?'<span>'+esc(i.body)+'</span>':'')+'<small>'+esc(d)+'</small>';
+      const cls='bell-item'+((!seen||i.created_at>seen)?' new':'');
+      return safe?'<a class="'+cls+'" href="'+esc(i.link)+'"'+(i.link.charAt(0)==="#"?'':' target="_blank" rel="noopener noreferrer"')+'>'+inner+'</a>':'<div class="'+cls+'">'+inner+'</div>';
+    }).join(""):'<p class="bell-empty">You are all caught up.</p>';
+    dot.hidden=unread().length===0;
+  }
+  function close(){ panel.hidden=true; btn.setAttribute("aria-expanded","false"); }
+  btn.addEventListener("click",e=>{
+    e.stopPropagation();
+    const open=panel.hidden;
+    panel.hidden=!open; btn.setAttribute("aria-expanded",String(open));
+    if(open){ paint(); if(newest()){ set(newest()); dot.hidden=true; } }
+  });
+  document.addEventListener("click",e=>{ if(!panel.hidden && !e.target.closest("#bell-wrap")) close(); });
+  document.addEventListener("keydown",e=>{ if(e.key==="Escape") close(); });
+  fetch(SF_SUPABASE_URL+"/rest/v1/sf_announcements?select=id,title,body,link,created_at&order=created_at.desc&limit=15",
+    {headers:{"apikey":SF_SUPABASE_KEY,"Authorization":"Bearer "+SF_SUPABASE_KEY}})
+    .then(r=>r.ok?r.json():[]).then(rows=>{ items=rows||[]; paint(); }).catch(()=>{ list.innerHTML='<p class="bell-empty">You are all caught up.</p>'; });
+})();
 if(location.hash==="#rsvp") { const p=$("#rsvp-panel"); p.open = true; }
 </script>
 </body>
