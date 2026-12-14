@@ -621,6 +621,14 @@ footer{background:var(--deep);color:#d9c9e1;padding:38px 0}
   .shirt-body{min-height:230px}
 }
 </style>
+<style>
+.sf-spot-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;padding:16px;max-height:420px;overflow:auto}
+.sf-spot-item{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border-radius:14px;background:#fff;border:1px solid #e6d9f7;color:#241220;text-decoration:none;box-shadow:0 2px 8px rgba(76,29,149,.08)}
+.sf-spot-item:hover{border-color:#7C3AED;transform:translateY(-1px)}
+.sf-spot-item strong{color:#4C1D95}
+.sf-spot-item span{font-size:.85rem;opacity:.75}
+.sf-spot-empty{grid-column:1/-1;margin:0;text-align:center;color:#4C1D95}
+</style>
 </head>
 <body>
 <!--
@@ -1037,8 +1045,7 @@ footer{background:var(--deep);color:#d9c9e1;padding:38px 0}
 <a class="btn btn-secondary" href="#join-community">Add Your Link</a>
 </div>
 <div class="community-list-shell">
-<iframe class="community-list-frame" loading="lazy" referrerpolicy="no-referrer" src="https://script.google.com/macros/s/AKfycbyvNFs-2XajpzNZAAMWiXpYHPwlupcwxRT38jUCiLvQZ1jb34Tc13fex-jylznBDDkq/exec?view=community" title="Sistah-Friends Spotlight">
-</iframe>
+<div id="sf-spotlight-list" class="sf-spot-list" aria-live="polite"><p class="sf-spot-empty">Loading Spotlight...</p></div>
 </div>
 </div>
 </section>
@@ -1144,61 +1151,148 @@ function downloadICS(which){
 </script>
 <script>
 /*
-  GOOGLE SHEETS CONNECTION
-  Submissions are sent to Google Sheets in the background so visitors never
-  leave the Sistah-Friends website or see a script.google.com URL.
+  SUPABASE CONNECTION
+  Form submissions are saved to the Sistah-Friends Supabase project in the
+  background (visitors never leave the site). The Spotlight list shows only
+  entries marked "approved" in the sf_spotlight table.
+  The key below is the public (publishable) key - it can only add rows.
 */
-const SISTAH_FRIENDS_GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyvNFs-2XajpzNZAAMWiXpYHPwlupcwxRT38jUCiLvQZ1jb34Tc13fex-jylznBDDkq/exec";
+const SF_SUPABASE_URL = "https://zdgybkbbwrvelarijeye.supabase.co";
+const SF_SUPABASE_KEY = "sb_publishable_C1cVm0nIpr9V4IG_J7aLsA_W4RLA-Bx";
 
-(function configureSistahFriendsForms(){
-  const endpoint = SISTAH_FRIENDS_GOOGLE_SCRIPT_URL.trim();
-  const isConfigured =
-    endpoint.startsWith("https://script.google.com/") &&
-    endpoint.includes("/exec");
+(function sistahFriendsSupabase(){
+  const REST = SF_SUPABASE_URL + "/rest/v1/";
 
-  if (!isConfigured) return;
+  function normUrl(v){
+    v = String(v || "").trim();
+    if (!v) return "";
+    return /^https?:\/\//i.test(v) ? v : "https://" + v.replace(/^\/+/, "");
+  }
 
-  document.querySelectorAll('form.form').forEach(function(form){
-    form.addEventListener('submit', async function(event){
-      event.preventDefault();
-
-      const submitButton = form.querySelector('button[type="submit"], input[type="submit"]');
-      const originalText = submitButton ? submitButton.textContent : "";
-
-      if (submitButton) {
-        submitButton.disabled = true;
-        submitButton.textContent = "Submitting...";
+  function collect(form){
+    const out = {};
+    new FormData(form).forEach(function(value, key){
+      if (key.charAt(0) === "_") return;
+      if (typeof value !== "string") return;
+      if (key in out) {
+        out[key] = [].concat(out[key], value);
+      } else {
+        out[key] = value;
       }
+    });
+    return out;
+  }
 
-      const redirectInput = form.querySelector('[data-thankyou-redirect]');
-      const thankYouUrl = redirectInput && redirectInput.value
-        ? redirectInput.value
-        : new URL('thank-you.html', window.location.href).href;
+  const txt = function(v){ return Array.isArray(v) ? v.join(", ") : (v == null ? "" : String(v)); };
 
-      try {
-        const data = new FormData(form);
+  async function insert(table, row){
+    const res = await fetch(REST + table, {
+      method: "POST",
+      headers: {
+        "apikey": SF_SUPABASE_KEY,
+        "Authorization": "Bearer " + SF_SUPABASE_KEY,
+        "Content-Type": "application/json",
+        "Prefer": "return=minimal"
+      },
+      body: JSON.stringify(row)
+    });
+    if (!res.ok) throw new Error(table + " insert failed: " + res.status + " " + (await res.text()));
+  }
 
-        // no-cors allows a normal background POST to Google Apps Script
-        // without navigating the visitor to the Apps Script domain.
-        await fetch(endpoint, {
-          method: "POST",
-          mode: "no-cors",
-          body: data
+  async function save(form){
+    const d = collect(form);
+    const type = txt(d["Submission Type"]);
+
+    if (form.id === "rsvpForm" || ("Primary Guest Name" in d)) {
+      return insert("sf_rsvps", {
+        event_name: txt(d["Event"]), name: txt(d["Primary Guest Name"]), email: txt(d["Email"]),
+        phone: txt(d["Phone"]), guest_count: txt(d["Additional Guest Count"]),
+        guest_names: txt(d["Guest Names"]),
+        donation: txt(d["School Supply Donation"] || d["Donation Item"]),
+        notes: txt(d["Dietary or Accessibility Notes"]), extra: d
+      });
+    }
+
+    if (form.id === "sf-member-form" || type) {
+      if (type === "Refer a Friend") {
+        return insert("sf_referrals", {
+          referrer_name: txt(d["Referrer Name"]), referrer_email: txt(d["Referrer Email"]),
+          friend_first_name: txt(d["Friend First Name"]), friend_last_name: txt(d["Friend Last Name"]),
+          friend_email: txt(d["Friend Email"]), friend_phone: txt(d["Friend Phone"]),
+          note: txt(d["Referral Note"]), consent: txt(d["Friend Consent"]), extra: d
         });
+      }
+      const interests = Object.keys(d).filter(function(k){ return k.indexOf("Interest - ") === 0; })
+        .map(function(k){ return k.replace("Interest - ", ""); }).join(", ");
+      await insert("sf_members", {
+        submission_type: type || "Join", first_name: txt(d["First Name"]), last_name: txt(d["Last Name"]),
+        email: txt(d["Email"]), phone: txt(d["Phone"]), city: txt(d["City"]), state: txt(d["State"]),
+        zip: txt(d["ZIP Code"]), birthday_month: txt(d["Birthday Month"]), birthday_day: txt(d["Birthday Day"]),
+        interests: interests, how_heard: txt(d["How Heard"]), referred_by: txt(d["Referred By"]),
+        notes: txt(d["Member Notes"]), extra: d
+      });
+      const spotUrl = normUrl(d["Spotlight URL"]);
+      if (spotUrl && d["Show in Sistah-Friends Spotlight"]) {
+        await insert("sf_spotlight", {
+          member_name: (txt(d["First Name"]) + " " + txt(d["Last Name"])).trim(),
+          name: txt(d["Spotlight Name"]) || txt(d["First Name"]), url: spotUrl,
+          status: "pending", extra: {}
+        });
+      }
+      return;
+    }
 
-        window.location.assign(thankYouUrl);
-      } catch (error) {
-        console.error("Sistah-Friends form submission error:", error);
+    if ("Suggestion Type" in d || "Suggestion Name" in d) {
+      return insert("sf_suggestions", {
+        name: txt(d["Name"]), email: txt(d["Email"]), suggestion_type: txt(d["Suggestion Type"]),
+        suggestion_name: txt(d["Suggestion Name"]), details: txt(d["Details"]), extra: d
+      });
+    }
 
-        if (submitButton) {
-          submitButton.disabled = false;
-          submitButton.textContent = originalText || "Submit";
-        }
+    return insert("sf_other_submissions", { form_name: form.id || form.getAttribute("data-type") || "form", extra: d });
+  }
 
+  document.querySelectorAll("form.form, form[data-type]").forEach(function(form){
+    form.addEventListener("submit", async function(event){
+      event.preventDefault();
+      const btn = form.querySelector('button[type="submit"], input[type="submit"]');
+      const label = btn ? btn.textContent : "";
+      if (btn) { btn.disabled = true; btn.textContent = "Submitting..."; }
+      const redirect = form.querySelector("[data-thankyou-redirect]");
+      const thankYou = redirect && redirect.value ? redirect.value : new URL("thank-you.html", window.location.href).href;
+      try {
+        await save(form);
+        window.location.assign(thankYou);
+      } catch (err) {
+        console.error("Sistah-Friends form error:", err);
+        if (btn) { btn.disabled = false; btn.textContent = label || "Submit"; }
         alert("We couldn't submit your form. Please check your connection and try again.");
       }
     });
   });
+
+  // Approved Spotlight entries
+  const list = document.getElementById("sf-spotlight-list");
+  if (list) {
+    const esc = function(v){ return String(v == null ? "" : v).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); };
+    fetch(REST + "sf_spotlight?select=id,member_name,name,url&order=created_at.desc&limit=100", {
+      headers: { "apikey": SF_SUPABASE_KEY, "Authorization": "Bearer " + SF_SUPABASE_KEY }
+    }).then(function(r){ return r.ok ? r.json() : []; }).then(function(rows){
+      rows = (rows || []).filter(function(r){ return /^https?:\/\//i.test(r.url || ""); });
+      if (!rows.length) {
+        list.innerHTML = '<p class="sf-spot-empty">New Spotlight listings are coming soon. Add your link using the form below!</p>';
+        return;
+      }
+      list.innerHTML = rows.map(function(r){
+        return '<a class="sf-spot-item" href="' + esc(r.url) + '" target="_blank" rel="noopener noreferrer">' +
+          '<strong>' + esc(r.name) + '</strong>' +
+          (r.member_name ? '<span>by ' + esc(r.member_name) + '</span>' : '') + '</a>';
+      }).join("");
+    }).catch(function(){
+      list.innerHTML = '<p class="sf-spot-empty">Spotlight is loading slowly. Please check back soon.</p>';
+    });
+  }
 })();
 </script>
 <script>
