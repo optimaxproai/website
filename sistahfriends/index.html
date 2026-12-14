@@ -268,6 +268,14 @@ footer h4{color:var(--gold);margin:0 0 8px;font-size:.8rem;letter-spacing:.14em;
 .mobile-cart{display:none}
 @media(max-width:1080px){.mobile-cart.has{display:flex;position:fixed;bottom:14px;right:14px;z-index:60}}
 </style>
+<style>
+.sf-spot-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;padding:16px;max-height:420px;overflow:auto}
+.sf-spot-item{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border-radius:14px;background:#fff;border:1px solid #e6d9f7;color:#241220;text-decoration:none;box-shadow:0 2px 8px rgba(76,29,149,.08)}
+.sf-spot-item:hover{border-color:#7C3AED}
+.sf-spot-item strong{color:#4C1D95}
+.sf-spot-item span{font-size:.85rem;opacity:.75}
+.sf-spot-empty{grid-column:1/-1;margin:0;text-align:center;color:#4C1D95}
+</style>
 </head>
 <body>
 <div class="top-strip"></div>
@@ -534,7 +542,7 @@ footer h4{color:var(--gold);margin:0 0 8px;font-size:.8rem;letter-spacing:.14em;
       <p><a class="btn btn-outline" href="#join" data-choice="Update My Info">Add your link</a></p>
     </div>
     <div class="panel" style="padding:8px">
-      <iframe class="spot-frame" title="Sistah-Friends Spotlight directory" loading="lazy" referrerpolicy="no-referrer" src="https://script.google.com/macros/s/AKfycbyvNFs-2XajpzNZAAMWiXpYHPwlupcwxRT38jUCiLvQZ1jb34Tc13fex-jylznBDDkq/exec?view=community"></iframe>
+      <div id="sf-spotlight-list" class="sf-spot-list" aria-live="polite"><p class="sf-spot-empty">Loading Spotlight...</p></div>
     </div>
   </div>
 </section>
@@ -716,10 +724,93 @@ footer h4{color:var(--gold);margin:0 0 8px;font-size:.8rem;letter-spacing:.14em;
 <div class="toast" id="toast" role="status"></div>
 
 <script>
+/* SUPABASE CONNECTION - public (publishable) key; it can only add rows and read approved listings. */
+const SF_SUPABASE_URL = "https://zdgybkbbwrvelarijeye.supabase.co";
+const SF_SUPABASE_KEY = "sb_publishable_C1cVm0nIpr9V4IG_J7aLsA_W4RLA-Bx";
+const SF_DB = (function(){
+  const REST = SF_SUPABASE_URL + "/rest/v1/";
+  const H = { "apikey": SF_SUPABASE_KEY, "Authorization": "Bearer " + SF_SUPABASE_KEY };
+  const txt = v => Array.isArray(v) ? v.join(", ") : (v == null ? "" : String(v));
+  const url = v => { v = String(v||"").trim(); if(!v) return ""; return /^https?:\/\//i.test(v) ? v : "https://" + v.replace(/^\/+/,""); };
+  function collect(form){
+    const out = {};
+    new FormData(form).forEach((v,k) => {
+      if (k.charAt(0)==="_" || typeof v!=="string") return;
+      out[k] = (k in out) ? [].concat(out[k], v) : v;
+    });
+    return out;
+  }
+  async function insert(table, row){
+    const r = await fetch(REST + table, { method:"POST", headers:{...H,"Content-Type":"application/json","Prefer":"return=minimal"}, body:JSON.stringify(row) });
+    if(!r.ok) throw new Error(table + " insert failed: " + r.status + " " + (await r.text()));
+  }
+  async function save(form){
+    const d = collect(form), type = txt(d["Submission Type"]);
+    if(form.id==="rsvpForm") return insert("sf_rsvps",{
+      event_name:txt(d["Event"]), name:txt(d["Primary Guest Name"]), email:txt(d["Email"]), phone:txt(d["Phone"]),
+      guest_count:txt(d["Additional Guest Count"]), guest_names:txt(d["Guest Names"]), donation:txt(d["Donation Item"]),
+      notes:txt(d["Dietary or Accessibility Notes"]), extra:d });
+    if(form.id==="eventForm") return insert("sf_events",{
+      title:txt(d["Event Name"]), category:txt(d["Event Type"]), host:txt(d["Hosted By"]),
+      event_date:txt(d["Event Date"])||null, start_time:txt(d["Start Time"]), end_time:txt(d["End Time"]),
+      venue:txt(d["Venue"]), address:txt(d["Address or City"]), cost:txt(d["Cost"]),
+      link:url(d["Event Link"]), flyer:url(d["Flyer Link"]), description:txt(d["Description"]),
+      submitter_name:txt(d["Submitter Name"]), submitter_email:txt(d["Email"]), submitter_phone:txt(d["Phone"]),
+      status:"pending", official:false, extra:d });
+    if(form.id==="orderForm") return insert("sf_orders",{
+      name:txt(d["Name"]), email:txt(d["Email"]), phone:txt(d["Phone"]), fulfillment:txt(d["Fulfillment"]),
+      shipping_address:txt(d["Shipping Address"]), notes:txt(d["Order Notes"]),
+      order_summary:txt(d["Order Summary"]), order_total:txt(d["Order Total"]), extra:d });
+    if(form.id==="sf-member-form" || type){
+      if(type==="Refer a Friend") return insert("sf_referrals",{
+        referrer_name:txt(d["Referrer Name"]), referrer_email:txt(d["Referrer Email"]),
+        friend_first_name:txt(d["Friend First Name"]), friend_last_name:txt(d["Friend Last Name"]),
+        friend_email:txt(d["Friend Email"]), friend_phone:txt(d["Friend Phone"]),
+        note:txt(d["Referral Note"]), consent:txt(d["Friend Consent"]), extra:d });
+      const interests = Object.keys(d).filter(k=>k.indexOf("Interest - ")===0).map(k=>k.replace("Interest - ","")).join(", ");
+      await insert("sf_members",{
+        submission_type:type||"Join", first_name:txt(d["First Name"]), last_name:txt(d["Last Name"]),
+        email:txt(d["Email"]), phone:txt(d["Phone"]), city:txt(d["City"]), state:txt(d["State"]), zip:txt(d["ZIP Code"]),
+        birthday_month:txt(d["Birthday Month"]), birthday_day:txt(d["Birthday Day"]),
+        interests:interests, how_heard:txt(d["How Heard"]), referred_by:txt(d["Referred By"]),
+        notes:txt(d["Member Notes"]), extra:d });
+      const su = url(d["Spotlight URL"]);
+      if(su && d["Show in Sistah-Friends Spotlight"]) await insert("sf_spotlight",{
+        member_name:(txt(d["First Name"])+" "+txt(d["Last Name"])).trim(),
+        name:txt(d["Spotlight Name"])||txt(d["First Name"]), url:su, status:"pending", extra:{} });
+      return;
+    }
+    if("Suggestion Type" in d) return insert("sf_suggestions",{
+      name:txt(d["Name"]), email:txt(d["Email"]), suggestion_type:txt(d["Suggestion Type"]),
+      suggestion_name:txt(d["Suggestion Name"]), details:txt(d["Details"]), extra:d });
+    return insert("sf_other_submissions",{ form_name:form.id||form.getAttribute("data-type")||"form", extra:d });
+  }
+  async function loadEvents(){
+    try{
+      const r = await fetch(REST + "sf_events?select=id,title,category,host,event_date,start_time,end_time,venue,address,cost,link,flyer,description,official&order=event_date.asc&limit=300", {headers:H});
+      if(!r.ok) return [];
+      return (await r.json()).map(e => ({ id:e.id, title:e.title, category:e.category, official:!!e.official, date:e.event_date,
+        start:e.start_time||"", end:e.end_time||"", venue:e.venue||"", address:e.address||"", host:e.host||"",
+        description:e.description||"", link:e.link||"", flyer:e.flyer||"", cost:e.cost||"" }));
+    }catch(_){ return []; }
+  }
+  async function loadSpotlight(){
+    const el = document.getElementById("sf-spotlight-list"); if(!el) return;
+    const esc = v => String(v==null?"":v).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+    try{
+      const r = await fetch(REST + "sf_spotlight?select=id,member_name,name,url&order=created_at.desc&limit=100", {headers:H});
+      const rows = (r.ok ? await r.json() : []).filter(x => /^https?:\/\//i.test(x.url||""));
+      el.innerHTML = rows.length ? rows.map(x => '<a class="sf-spot-item" href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer"><strong>'+esc(x.name)+'</strong>'+(x.member_name?'<span>by '+esc(x.member_name)+'</span>':'')+'</a>').join("")
+        : '<p class="sf-spot-empty">New Spotlight listings are coming soon. Add your link using the form below!</p>';
+    }catch(_){ el.innerHTML = '<p class="sf-spot-empty">Spotlight is loading slowly. Please check back soon.</p>'; }
+  }
+  return { save, loadEvents, loadSpotlight };
+})();
+</script>
+<script>
 /* ================================================================
    CONFIG — the only things you normally need to edit
    ================================================================ */
-const SF_ENDPOINT = "https://script.google.com/macros/s/AKfycbyvNFs-2XajpzNZAAMWiXpYHPwlupcwxRT38jUCiLvQZ1jb34Tc13fex-jylznBDDkq/exec";
 
 // Past gatherings that pre-date the Google Sheet calendar. New events (official
 // or community) come from the "Events" tab once marked Approved.
@@ -768,18 +859,7 @@ let ALL_EVENTS = [...SF_ARCHIVE];
 let calView = "upcoming", calFilter = "all";
 let monthCursor = (() => { const d=new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); })();
 
-function loadSheetEvents(){
-  return new Promise(resolve => {
-    const cb = "sfEvents_" + Date.now();
-    const s = document.createElement("script");
-    const done = list => { clearTimeout(timer); try{ delete window[cb]; }catch(_){} s.remove(); resolve(list); };
-    const timer = setTimeout(() => done([]), 8000);
-    window[cb] = data => done((data && Array.isArray(data.events)) ? data.events : []);
-    s.onerror = () => done([]);
-    s.src = SF_ENDPOINT + "?view=events&callback=" + cb + "&t=" + Date.now();
-    document.head.appendChild(s);
-  });
-}
+function loadSheetEvents(){ return SF_DB.loadEvents(); }
 
 function eventsFor(view){
   let list = ALL_EVENTS.filter(e => calFilter==="all" || (calFilter==="official" ? e.official : !e.official));
@@ -1053,7 +1133,7 @@ $("#fulfillment").addEventListener("change", e => { const ship=e.target.value.st
     const choice = form.querySelector('input[name="Submission Type"]:checked');
     if(choice && choice.value==="Refer a Friend") next = next.replace("t=member","t=referral");
     try{
-      await fetch(SF_ENDPOINT, { method:"POST", mode:"no-cors", body:new FormData(form) });
+      await SF_DB.save(form);
       location.assign(next);
     }catch(err){
       console.error("Sistah-Friends submit error", err);
@@ -1064,7 +1144,7 @@ $("#fulfillment").addEventListener("change", e => { const ship=e.target.value.st
 })();
 
 /* ---------- Boot ---------- */
-renderProducts(); renderCart(); renderCalendar(); updateFeatured();
+renderProducts(); renderCart(); renderCalendar(); updateFeatured(); SF_DB.loadSpotlight();
 loadSheetEvents().then(list => {
   const clean = list.filter(e => e && e.title && /^\d{4}-\d{2}-\d{2}$/.test(e.date));
   ALL_EVENTS = [...SF_ARCHIVE, ...clean.filter(e => !SF_ARCHIVE.some(a => a.title===e.title && a.date===e.date))];
