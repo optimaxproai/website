@@ -1,0 +1,76 @@
+-- Sistah-Friends site backend v2 (mirrors the old Google Sheet tabs)
+-- Run in the Supabase SQL Editor. Safe to re-run: it recreates the six empty tables.
+-- Every table has an "extra" JSON column that keeps the complete form submission.
+
+drop table if exists public.sf_members, public.sf_referrals, public.sf_rsvps,
+  public.sf_suggestions, public.sf_other_submissions, public.sf_spotlight cascade;
+
+create table public.sf_members (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  submission_type text,
+  first_name text, last_name text, email text, phone text,
+  city text, state text, zip text,
+  birthday_month text, birthday_day text,
+  interests text, how_heard text, referred_by text, notes text,
+  extra jsonb not null default '{}'::jsonb
+);
+
+create table public.sf_referrals (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  referrer_name text, referrer_email text,
+  friend_first_name text, friend_last_name text, friend_email text, friend_phone text,
+  note text, consent text,
+  extra jsonb not null default '{}'::jsonb
+);
+
+create table public.sf_rsvps (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  event_name text, name text, email text, phone text,
+  guest_count text, guest_names text, donation text, notes text,
+  extra jsonb not null default '{}'::jsonb
+);
+
+create table public.sf_suggestions (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  name text, email text, suggestion_type text, suggestion_name text, details text,
+  extra jsonb not null default '{}'::jsonb
+);
+
+create table public.sf_other_submissions (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  form_name text,
+  extra jsonb not null default '{}'::jsonb
+);
+
+create table public.sf_spotlight (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  member_name text, name text, url text,
+  status text not null default 'pending' check (status in ('pending','approved','rejected')),
+  extra jsonb not null default '{}'::jsonb
+);
+
+-- Row Level Security: visitors can only ADD rows. Nobody can read them from the website.
+alter table public.sf_members enable row level security;
+alter table public.sf_referrals enable row level security;
+alter table public.sf_rsvps enable row level security;
+alter table public.sf_suggestions enable row level security;
+alter table public.sf_other_submissions enable row level security;
+alter table public.sf_spotlight enable row level security;
+
+create policy "public insert" on public.sf_members for insert to anon, authenticated with check (true);
+create policy "public insert" on public.sf_referrals for insert to anon, authenticated with check (true);
+create policy "public insert" on public.sf_rsvps for insert to anon, authenticated with check (true);
+create policy "public insert" on public.sf_suggestions for insert to anon, authenticated with check (true);
+create policy "public insert" on public.sf_other_submissions for insert to anon, authenticated with check (true);
+
+-- Spotlight: submissions must start as pending; only approved rows are publicly readable.
+create policy "public insert pending" on public.sf_spotlight for insert to anon, authenticated with check (status = 'pending');
+create policy "read approved" on public.sf_spotlight for select to anon, authenticated using (status = 'approved');
+
+-- To approve a Spotlight listing: Table Editor > sf_spotlight > change status to "approved".
