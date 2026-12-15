@@ -259,7 +259,7 @@ dialog::backdrop{background:rgba(42,5,72,.55)}
 <script>
 const SB_URL = "https://zdgybkbbwrvelarijeye.supabase.co";
 const SB_KEY = "sb_publishable_C1cVm0nIpr9V4IG_J7aLsA_W4RLA-Bx"; // public key; row-level security protects the data
-const sb = supabase.createClient(SB_URL, SB_KEY, { auth:{ persistSession:true, autoRefreshToken:true, detectSessionInUrl:false } });
+const sb = supabase.createClient(SB_URL, SB_KEY, { auth:{ persistSession:true, autoRefreshToken:true, detectSessionInUrl:true } });
 
 const $ = (s,r=document)=>r.querySelector(s), $$ = (s,r=document)=>[...r.querySelectorAll(s)];
 const esc = v => String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -292,11 +292,11 @@ $("#email-form").addEventListener("submit", async e=>{
   e.preventDefault();
   loginEmail=$("#email").value.trim().toLowerCase();
   const b=$("#send-btn"); b.disabled=true; b.textContent="Sending...";
-  const {error}=await sb.auth.signInWithOtp({email:loginEmail,options:{shouldCreateUser:true}});
+  const {error}=await sb.auth.signInWithOtp({email:loginEmail,options:{shouldCreateUser:true,emailRedirectTo:location.origin+location.pathname}});
   b.disabled=false; b.textContent="Send my code";
   if(error){ loginMsg("We could not send the code. "+(error.message||"Please try again."),"err"); return; }
   $("#email-form").hidden=true; $("#code-form").hidden=false;
-  $("#login-sub").textContent="We sent a 6-digit code to "+loginEmail+". It can take a minute. Check spam too.";
+  $("#login-sub").textContent="We emailed "+loginEmail+". Type the 6-digit code below, or tap the sign-in link in the email. Check spam too.";
   loginMsg("Code sent.","ok"); $("#code").focus();
 });
 $("#back-btn").addEventListener("click",()=>{ $("#code-form").hidden=true; $("#email-form").hidden=false; $("#login-sub").textContent="Enter your email and we will send you a 6-digit code. No password needed."; loginMsg(""); });
