@@ -277,3 +277,54 @@ create policy "shop public read" on storage.objects for select to anon, authenti
 create policy "shop admin insert" on storage.objects for insert to authenticated with check (bucket_id = 'shop' and public.sf_is_admin());
 create policy "shop admin update" on storage.objects for update to authenticated using (bucket_id = 'shop' and public.sf_is_admin());
 create policy "shop admin delete" on storage.objects for delete to authenticated using (bucket_id = 'shop' and public.sf_is_admin());
+
+
+-- ===== v6: Circle boards =====
+-- Sistah-Friends Circle boards + moderation. Run in the zdgybkbbwrvelarijeye project. Safe to re-run.
+
+create table if not exists public.sf_posts (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  circle text not null,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  author_name text,
+  author_photo text,
+  body text not null check (char_length(body) between 1 and 2000),
+  parent_id uuid references public.sf_posts(id) on delete cascade,
+  hidden boolean not null default false
+);
+create index if not exists sf_posts_circle_idx on public.sf_posts (circle, created_at desc);
+
+create table if not exists public.sf_reports (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  post_id uuid not null references public.sf_posts(id) on delete cascade,
+  reporter uuid not null references auth.users(id) on delete cascade,
+  reason text,
+  resolved boolean not null default false
+);
+
+alter table public.sf_posts enable row level security;
+alter table public.sf_reports enable row level security;
+
+create or replace function public.sf_in_circle(c text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.sf_profiles where id = auth.uid() and c = any(interests))
+$$;
+revoke execute on function public.sf_in_circle(text) from public, anon;
+grant execute on function public.sf_in_circle(text) to authenticated;
+
+drop policy if exists "circle read" on public.sf_posts;
+drop policy if exists "circle post" on public.sf_posts;
+drop policy if exists "own delete" on public.sf_posts;
+drop policy if exists "admin all" on public.sf_posts;
+create policy "circle read" on public.sf_posts for select to authenticated using (hidden = false and public.sf_in_circle(circle));
+create policy "circle post" on public.sf_posts for insert to authenticated
+  with check (user_id = auth.uid() and hidden = false and public.sf_in_circle(circle));
+create policy "own delete" on public.sf_posts for delete to authenticated using (user_id = auth.uid());
+create policy "admin all" on public.sf_posts for all to authenticated using (public.sf_is_admin()) with check (public.sf_is_admin());
+
+drop policy if exists "report insert" on public.sf_reports;
+drop policy if exists "admin all" on public.sf_reports;
+create policy "report insert" on public.sf_reports for insert to authenticated with check (reporter = auth.uid());
+create policy "admin all" on public.sf_reports for all to authenticated using (public.sf_is_admin()) with check (public.sf_is_admin());
