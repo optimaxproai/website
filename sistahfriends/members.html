@@ -202,11 +202,24 @@ dialog::backdrop{background:rgba(42,5,72,.55)}
         <button class="btn btn-outline btn-sm" id="board-back" type="button">&larr; All Circles</button>
         <h2 id="board-title" style="margin-top:14px"></h2>
         <p class="muted small">A kind, private space for this Circle. Be respectful, protect each other's privacy, and keep it supportive.</p>
-        <form id="post-form" class="card stack">
-          <textarea id="post-body" maxlength="2000" required placeholder="Share something with your Circle..."></textarea>
-          <button class="btn btn-primary" type="submit" id="post-btn">Post</button>
-        </form>
-        <div class="list" id="board-list" style="margin-top:16px"></div>
+        <div class="row" style="margin:10px 0 14px;gap:8px">
+          <button class="btn btn-primary btn-sm" id="mode-chat" type="button">Live chat</button>
+          <button class="btn btn-outline btn-sm" id="mode-board" type="button">Board</button>
+        </div>
+        <div id="chat-pane">
+          <div class="card" id="chat-log" style="height:min(55vh,460px);overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:14px" aria-live="polite"></div>
+          <form id="chat-form" class="row" style="margin-top:10px">
+            <input id="chat-input" maxlength="500" autocomplete="off" placeholder="Say something to your Circle..." style="margin:0;flex:1">
+            <button class="btn btn-primary" type="submit">Send</button>
+          </form>
+        </div>
+        <div id="board-pane" hidden>
+          <form id="post-form" class="card stack">
+            <textarea id="post-body" maxlength="2000" required placeholder="Share something with your Circle..."></textarea>
+            <button class="btn btn-primary" type="submit" id="post-btn">Post</button>
+          </form>
+          <div class="list" id="board-list" style="margin-top:16px"></div>
+        </div>
       </section>
 
       <!-- PROFILE -->
@@ -416,6 +429,8 @@ document.addEventListener("click",e=>{
   const c=e.target.closest("[data-circle]"); if(c){toggleCircle(c.dataset.circle);return;}
   const bd=e.target.closest("[data-board]"); if(bd){openBoard(bd.dataset.board);return;}
   const dp=e.target.closest("[data-del-post]"); if(dp){delPost(dp.dataset.delPost);return;}
+  const dc=e.target.closest("[data-del-chat]"); if(dc){delChat(dc.dataset.delChat);return;}
+  const rc=e.target.closest("[data-report-chat]"); if(rc){reportChat(rc.dataset.reportChat);return;}
   const rp=e.target.closest("[data-report]"); if(rp){reportPost(rp.dataset.report);return;}
   const rs=e.target.closest("[data-reply-send]"); if(rs){sendReply(rs.dataset.replySend);}
 });
@@ -539,10 +554,9 @@ async function loadBoard(){
   Object.entries(typed).forEach(([id,v])=>{const i=document.getElementById(id);if(i)i.value=v;});
 }
 function openBoard(name){
-  curCircle=name; $("#board-title").textContent=name+" Circle"; go("board"); loadBoard();
-  clearInterval(boardTimer); boardTimer=setInterval(()=>{ if($("#p-board").classList.contains("on")&&!document.hidden) loadBoard(); else if(!$("#p-board").classList.contains("on")) clearInterval(boardTimer); },20000);
+  curCircle=name; $("#board-title").textContent=name+" Circle"; go("board"); setMode("chat");
 }
-$("#board-back").addEventListener("click",()=>{clearInterval(boardTimer);go("circles");});
+$("#board-back").addEventListener("click",()=>{clearInterval(boardTimer);stopChat();go("circles");});
 $("#post-form").addEventListener("submit",async e=>{
   e.preventDefault(); const body=$("#post-body").value.trim(); if(!body) return;
   const b=$("#post-btn"); b.disabled=true; b.textContent="Posting...";
@@ -559,6 +573,57 @@ async function sendReply(id){
 async function delPost(id){ if(!confirm("Delete this post?")) return; const {error}=await sb.from("sf_posts").delete().eq("id",id); if(error)toast("Could not delete."); else {toast("Deleted");loadBoard();} }
 async function reportPost(id){ if(!confirm("Report this post to the Sistah-Friends admins?")) return;
   const {error}=await sb.from("sf_reports").insert({post_id:id,reporter:me.id,reason:"Reported by a member"}); toast(error?"Could not send the report.":"Thank you. The admins have been notified."); }
+
+/* ---------- CIRCLE LIVE CHAT ---------- */
+let chatChan=null, chatTimer=null, chatSeen=new Set();
+function setMode(m){
+  $("#chat-pane").hidden=m!=="chat"; $("#board-pane").hidden=m!=="board";
+  $("#mode-chat").className="btn btn-sm "+(m==="chat"?"btn-primary":"btn-outline");
+  $("#mode-board").className="btn btn-sm "+(m==="board"?"btn-primary":"btn-outline");
+  if(m==="chat") startChat(); else stopChat();
+  if(m==="board") loadBoard();
+}
+function chatMsgHtml(m){
+  const mine=m.user_id===me.id;
+  const t=new Date(m.created_at).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});
+  return `<div data-cid="${m.id}" style="align-self:${mine?"flex-end":"flex-start"};max-width:85%"><div class="muted small" style="${mine?"text-align:right":""}">${mine?"You":esc(m.author_name||"Sistah")} · ${t}</div>
+    <div style="background:${mine?"var(--purple)":"var(--soft)"};color:${mine?"#fff":"inherit"};padding:9px 13px;border-radius:16px;white-space:pre-wrap;word-break:break-word">${esc(m.body)}</div>
+    <div class="small" style="${mine?"text-align:right":""}">${mine?`<button style="background:none;border:0;color:var(--muted);cursor:pointer;font-size:12px" data-del-chat="${m.id}">Delete</button>`:`<button style="background:none;border:0;color:var(--muted);cursor:pointer;font-size:12px" data-report-chat="${m.id}">Report</button>`}</div></div>`;
+}
+function addChat(list){
+  const log=$("#chat-log"); const near=log.scrollHeight-log.scrollTop-log.clientHeight<80;
+  list.forEach(m=>{ if(chatSeen.has(m.id)) return; chatSeen.add(m.id); log.insertAdjacentHTML("beforeend",chatMsgHtml(m)); });
+  if(near||list.length>1) log.scrollTop=log.scrollHeight;
+}
+async function pollChat(){
+  if(!curCircle) return;
+  const {data,error}=await sb.from("sf_chat").select("*").eq("circle",curCircle).order("created_at",{ascending:false}).limit(80);
+  if(error){ $("#chat-log").innerHTML='<div class="empty">Live chat is almost ready. Please check back soon.</div>'; return; }
+  const live=new Set(data.map(m=>m.id));
+  $$("#chat-log [data-cid]").forEach(el=>{ if(!live.has(el.dataset.cid)){ chatSeen.delete(el.dataset.cid); el.remove(); } });
+  if(!data.length && !$("#chat-log [data-cid]")) $("#chat-log").innerHTML='<div class="empty" id="chat-empty">No messages yet. Say hello!</div>';
+  else if(data.length){ const e=$("#chat-empty"); if(e) e.remove(); }
+  addChat(data.slice().reverse());
+}
+function startChat(){
+  stopChat(); chatSeen=new Set(); $("#chat-log").innerHTML=""; pollChat();
+  try{
+    chatChan=sb.channel("chat-"+curCircle).on("postgres_changes",{event:"INSERT",schema:"public",table:"sf_chat",filter:"circle=eq."+curCircle},p=>{ const e=$("#chat-empty"); if(e) e.remove(); if(p.new&&!p.new.hidden) addChat([p.new]); }).subscribe();
+  }catch(e){}
+  chatTimer=setInterval(()=>{ if(!document.hidden && $("#p-board").classList.contains("on")) pollChat(); else if(!$("#p-board").classList.contains("on")) stopChat(); },6000);
+}
+function stopChat(){ clearInterval(chatTimer); if(chatChan){ try{sb.removeChannel(chatChan);}catch(e){} chatChan=null; } }
+$("#mode-chat").addEventListener("click",()=>setMode("chat"));
+$("#mode-board").addEventListener("click",()=>setMode("board"));
+$("#chat-form").addEventListener("submit",async e=>{
+  e.preventDefault(); const i=$("#chat-input"); const body=i.value.trim(); if(!body) return; i.value="";
+  const {data,error}=await sb.from("sf_chat").insert({circle:curCircle,user_id:me.id,author_name:authorName(),author_photo:profile.photo_url||null,body}).select().single();
+  if(error){ i.value=body; toast("Could not send. Please try again."); return; }
+  const em=$("#chat-empty"); if(em) em.remove(); addChat([data]);
+});
+async function delChat(id){ const {error}=await sb.from("sf_chat").delete().eq("id",id); if(error){toast("Could not delete.");return;} const el=document.querySelector('[data-cid="'+id+'"]'); if(el) el.remove(); chatSeen.delete(id); }
+async function reportChat(id){ if(!confirm("Report this message to the Sistah-Friends admins?")) return;
+  const {error}=await sb.from("sf_reports").insert({chat_id:id,reporter:me.id,reason:"Chat message reported by a member"}); toast(error?"Could not send the report.":"Thank you. The admins have been notified."); }
 $("#signout").addEventListener("click",async()=>{await sb.auth.signOut();location.href="index.html";});
 
 boot();
