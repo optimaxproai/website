@@ -86,6 +86,12 @@ dialog::backdrop{background:rgba(42,5,72,.55)}
       <label>6-digit code<input id="code" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required placeholder="------"></label>
       <button class="btn btn-primary" style="width:100%;margin-top:14px" id="verify-btn" type="submit">Log in</button>
     </form>
+    <form id="pw-form" style="text-align:left;margin-top:14px" hidden>
+      <label>Email<input id="pw-email" type="email" autocomplete="username" required></label>
+      <label style="margin-top:10px">Password<input id="pw-pass" type="password" autocomplete="current-password" required></label>
+      <button class="btn btn-primary" style="width:100%;margin-top:14px" type="submit">Log in</button>
+    </form>
+    <p style="margin:14px 0 0"><a href="#" id="pw-toggle" class="small">Use a password instead</a></p>
     <div class="msg" id="login-msg" role="status" aria-live="polite"></div>
   </div>
 </main>
@@ -165,6 +171,11 @@ $("#email-form").addEventListener("submit",async e=>{e.preventDefault();email=$(
 $("#code-form").addEventListener("submit",async e=>{e.preventDefault();
   const {error}=await sb.auth.verifyOtp({email,token:$("#code").value.trim(),type:"email"});
   if(error){lm("That code did not work.","err");return;}boot();});
+/* password sign-in (backup for admins) */
+$("#pw-toggle").addEventListener("click",e=>{e.preventDefault();const on=$("#pw-form").hidden;$("#pw-form").hidden=!on;$("#email-form").hidden=on;$("#code-form").hidden=true;e.target.textContent=on?"Use an emailed code instead":"Use a password instead";lm("");});
+$("#pw-form").addEventListener("submit",async e=>{e.preventDefault();
+  const {error}=await sb.auth.signInWithPassword({email:$("#pw-email").value.trim().toLowerCase(),password:$("#pw-pass").value});
+  if(error){lm("Email or password is not right.","err");return;}boot();});
 $("#signout").addEventListener("click",async e=>{e.preventDefault();await sb.auth.signOut();location.reload();});
 $("#denied-out").addEventListener("click",async()=>{await sb.auth.signOut();location.reload();});
 
