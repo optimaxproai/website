@@ -113,3 +113,167 @@ create policy "public insert" on public.sf_orders for insert to anon, authentica
 
 -- To publish an event: Table Editor > sf_events > set status to "approved".
 -- To add an official gathering yourself: insert a row with official = true, status = approved.
+-- Sistah-Friends announcements (powers the bell icon). Safe to re-run.
+create table if not exists public.sf_announcements (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  title text not null,
+  body text,
+  link text,
+  published boolean not null default true
+);
+alter table public.sf_announcements enable row level security;
+drop policy if exists "read published" on public.sf_announcements;
+create policy "read published" on public.sf_announcements for select to anon, authenticated using (published = true);
+
+insert into public.sf_announcements (title, body, link) values
+  ('Welcome to Sistah-Friends', 'Come as a friend. Leave as a sistah. Check the calendar for our next gathering.', '#calendar');
+
+-- To post an announcement: Table Editor > sf_announcements > Insert row (title, body, optional link).
+-- To hide one: set published to false.
+-- Sistah-Friends v4: member login dashboard + admin console. Run AFTER v2, add-on and bell SQL. Safe to re-run.
+
+-- ADMINS ------------------------------------------------------------
+create table if not exists public.sf_admins (email text primary key);
+alter table public.sf_admins enable row level security;  -- no policies: only the function below reads it
+insert into public.sf_admins (email) values ('designerdestinationsandevents@gmail.com') on conflict do nothing;
+
+create or replace function public.sf_is_admin() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.sf_admins where lower(email) = lower(coalesce(auth.jwt() ->> 'email','')))
+$$;
+revoke execute on function public.sf_is_admin() from public, anon;
+grant execute on function public.sf_is_admin() to authenticated;
+
+-- MEMBER PROFILES ---------------------------------------------------
+create table if not exists public.sf_profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  email text, first_name text, last_name text, phone text, city text, state text,
+  birthday_month text, birthday_day text,
+  interests text[] not null default '{}',
+  offer text, looking_for text, business text, photo_url text,
+  notify_email boolean not null default true,
+  notify_text boolean not null default false,
+  referral_code text unique default substr(md5(random()::text || clock_timestamp()::text), 1, 8),
+  notifications_seen_at timestamptz not null default 'epoch',
+  created_at timestamptz not null default now()
+);
+alter table public.sf_profiles enable row level security;
+drop policy if exists "own profile read" on public.sf_profiles;
+drop policy if exists "own profile update" on public.sf_profiles;
+drop policy if exists "admin all" on public.sf_profiles;
+create policy "own profile read" on public.sf_profiles for select to authenticated using (id = auth.uid());
+create policy "own profile update" on public.sf_profiles for update to authenticated using (id = auth.uid()) with check (id = auth.uid());
+create policy "admin all" on public.sf_profiles for all to authenticated using (public.sf_is_admin()) with check (public.sf_is_admin());
+
+-- First login: create the profile and pre-fill it from the person's earlier signup form.
+create or replace function public.sf_claim_profile() returns public.sf_profiles
+language plpgsql security definer set search_path = public as $$
+declare p public.sf_profiles; m public.sf_members; em text := lower(coalesce(auth.jwt() ->> 'email',''));
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  select * into p from public.sf_profiles where id = auth.uid();
+  if found then return p; end if;
+  select * into m from public.sf_members
+    where lower(email) = em and coalesce(submission_type,'') <> 'Refer a Friend'
+    order by created_at desc limit 1;
+  insert into public.sf_profiles (id, email, first_name, last_name, phone, city, state, birthday_month, birthday_day, interests)
+  values (auth.uid(), em, m.first_name, m.last_name, m.phone, m.city, m.state, m.birthday_month, m.birthday_day,
+          coalesce(string_to_array(nullif(m.interests,''), ', '), '{}'))
+  returning * into p;
+  return p;
+end $$;
+revoke execute on function public.sf_claim_profile() from public, anon;
+grant execute on function public.sf_claim_profile() to authenticated;
+
+create or replace function public.sf_my_referral_count() returns int
+language sql stable security definer set search_path = public as $$
+  select (select count(*) from public.sf_members m, public.sf_profiles p
+            where p.id = auth.uid() and m.referred_by is not null and lower(m.referred_by) = lower(p.referral_code))::int
+       + (select count(*) from public.sf_referrals r
+            where lower(r.referrer_email) = lower(coalesce(auth.jwt() ->> 'email','')))::int
+$$;
+revoke execute on function public.sf_my_referral_count() from public, anon;
+grant execute on function public.sf_my_referral_count() to authenticated;
+
+-- EXTRA COLUMNS -----------------------------------------------------
+alter table public.sf_rsvps add column if not exists attended boolean not null default false;
+alter table public.sf_rsvps add column if not exists user_id uuid;
+alter table public.sf_events add column if not exists featured boolean not null default false;
+alter table public.sf_spotlight add column if not exists kind text not null default 'business';
+alter table public.sf_spotlight add column if not exists blurb text;
+alter table public.sf_spotlight add column if not exists image_url text;
+alter table public.sf_spotlight add column if not exists featured boolean not null default false;
+alter table public.sf_announcements add column if not exists audience text not null default 'all';
+alter table public.sf_announcements add column if not exists pinned boolean not null default false;
+
+-- SHOP --------------------------------------------------------------
+create table if not exists public.sf_shop_items (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  name text not null, kind text not null default 'tee' check (kind in ('tee','hoodie','tote')),
+  price numeric(8,2) not null default 0, blurb text,
+  colors jsonb not null default '[]'::jsonb, sizes jsonb not null default '[]'::jsonb,
+  active boolean not null default true, sort int not null default 0
+);
+alter table public.sf_shop_items enable row level security;
+drop policy if exists "read active" on public.sf_shop_items;
+create policy "read active" on public.sf_shop_items for select to anon, authenticated using (active = true);
+insert into public.sf_shop_items (name, kind, price, blurb, colors, sizes, sort)
+select * from (values
+  ('Sistah-Friends Tee','tee',30,'Soft, everyday crew-neck with the full-color Sistah-Friends logo.',
+    '[["Black","#1d1520"],["White","#ffffff"],["Royal Purple","#5a1a8c"]]'::jsonb,'["S","M","L","XL","2XL","3XL"]'::jsonb,1),
+  ('Sistah-Friends Hoodie','hoodie',55,'Cozy pullover hoodie for cool Atlanta nights and travel days.',
+    '[["Black","#1d1520"],["Royal Purple","#5a1a8c"],["Heather Gray","#b9b4bd"]]'::jsonb,'["S","M","L","XL","2XL","3XL"]'::jsonb,2),
+  ('Sistah-Friends Tote','tote',25,'Sturdy canvas tote for books, brunch leftovers and giveaway goodies.',
+    '[["Natural","#efe4cf"],["Black","#1d1520"]]'::jsonb,'["One Size"]'::jsonb,3)
+) v(name,kind,price,blurb,colors,sizes,sort)
+where not exists (select 1 from public.sf_shop_items);
+
+-- MEMBERS CAN SEE THEIR OWN SUBMISSIONS -----------------------------
+drop policy if exists "own rsvps" on public.sf_rsvps;
+create policy "own rsvps" on public.sf_rsvps for select to authenticated using (lower(email) = lower(coalesce(auth.jwt() ->> 'email','')));
+drop policy if exists "own orders" on public.sf_orders;
+create policy "own orders" on public.sf_orders for select to authenticated using (lower(email) = lower(coalesce(auth.jwt() ->> 'email','')));
+drop policy if exists "own events" on public.sf_events;
+create policy "own events" on public.sf_events for select to authenticated using (lower(submitter_email) = lower(coalesce(auth.jwt() ->> 'email','')));
+
+-- ADMIN CAN DO EVERYTHING -------------------------------------------
+do $$ declare t text; begin
+  foreach t in array array['sf_members','sf_referrals','sf_rsvps','sf_suggestions','sf_other_submissions',
+                           'sf_spotlight','sf_events','sf_orders','sf_announcements','sf_shop_items']
+  loop
+    execute format('drop policy if exists "admin all" on public.%I', t);
+    execute format('create policy "admin all" on public.%I for all to authenticated using (public.sf_is_admin()) with check (public.sf_is_admin())', t);
+  end loop;
+end $$;
+
+-- PROFILE PHOTOS ----------------------------------------------------
+insert into storage.buckets (id, name, public) values ('avatars','avatars', true) on conflict (id) do nothing;
+drop policy if exists "avatars public read" on storage.objects;
+drop policy if exists "avatars own write" on storage.objects;
+drop policy if exists "avatars own update" on storage.objects;
+drop policy if exists "avatars own delete" on storage.objects;
+create policy "avatars public read" on storage.objects for select to anon, authenticated using (bucket_id = 'avatars');
+create policy "avatars own write" on storage.objects for insert to authenticated
+  with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "avatars own update" on storage.objects for update to authenticated
+  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "avatars own delete" on storage.objects for delete to authenticated
+  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- Admin can manage the admin list
+drop policy if exists "admin all" on public.sf_admins;
+create policy "admin all" on public.sf_admins for all to authenticated using (public.sf_is_admin()) with check (public.sf_is_admin());
+-- Shop photos: lets you upload your own merchandise photos from the admin page. Safe to re-run.
+alter table public.sf_shop_items add column if not exists image_url text;
+
+insert into storage.buckets (id, name, public) values ('shop','shop', true) on conflict (id) do nothing;
+drop policy if exists "shop public read" on storage.objects;
+drop policy if exists "shop admin insert" on storage.objects;
+drop policy if exists "shop admin update" on storage.objects;
+drop policy if exists "shop admin delete" on storage.objects;
+create policy "shop public read" on storage.objects for select to anon, authenticated using (bucket_id = 'shop');
+create policy "shop admin insert" on storage.objects for insert to authenticated with check (bucket_id = 'shop' and public.sf_is_admin());
+create policy "shop admin update" on storage.objects for update to authenticated using (bucket_id = 'shop' and public.sf_is_admin());
+create policy "shop admin delete" on storage.objects for delete to authenticated using (bucket_id = 'shop' and public.sf_is_admin());

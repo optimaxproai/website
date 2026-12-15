@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sistah-Friends Admin</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#520074">
+<link rel="icon" href="assets/sistah-friends-logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--deep:#2a0548;--purple:#520074;--violet:#7a1fb8;--magenta:#e31379;--orange:#ff7a3d;--gold:#ffc83d;--green:#12a46b;--ink:#28162d;--muted:#6e6072;--line:#efe2f2;--soft:#fbf5ff;--blush:#fff2f7;
+--grad:linear-gradient(100deg,var(--purple),var(--magenta) 55%,var(--orange) 85%,var(--gold));--shadow:0 12px 34px rgba(62,0,92,.1)}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;font-family:Manrope,system-ui,sans-serif;font-size:16px;color:var(--ink);background:var(--soft);line-height:1.5}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;margin:0 0 .4em;color:var(--purple);line-height:1.15}
+h2{font-size:1.6rem}h3{font-size:1.1rem}
+a{color:var(--purple)}:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:9px 18px;border-radius:999px;border:0;font:inherit;font-weight:800;cursor:pointer;text-decoration:none;font-size:.92rem}
+.btn-primary{background:var(--grad);color:#fff}.btn-dark{background:var(--purple);color:#fff}
+.btn-outline{background:#fff;color:var(--purple);box-shadow:inset 0 0 0 2px var(--purple)}
+.btn-green{background:var(--green);color:#fff}.btn-red{background:#fff;color:#b4123c;box-shadow:inset 0 0 0 2px #b4123c}
+.btn-sm{min-height:34px;padding:5px 13px;font-size:.84rem}.btn[disabled]{opacity:.5}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:var(--shadow)}
+.muted{color:var(--muted)}.small{font-size:.88rem}
+label{display:block;font-weight:700;font-size:.9rem}
+input,select,textarea{width:100%;min-height:44px;margin-top:5px;padding:9px 12px;font:inherit;color:var(--ink);background:#fff;border:2px solid var(--line);border-radius:12px}
+input[type=checkbox]{width:20px;min-height:20px;margin:0 8px 0 0;vertical-align:middle}
+textarea{min-height:80px}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:.74rem;font-weight:800;background:var(--blush);color:var(--magenta)}
+.pill.green{background:#e3f7ee;color:#0b7a50}.pill.gold{background:#fff4d3;color:#8a6200}.pill.gray{background:#eee;color:#555}.pill.red{background:#fde4ea;color:#b4123c}
+#login{min-height:100vh;display:grid;place-items:center;padding:24px;background:linear-gradient(160deg,var(--deep),var(--purple) 55%,var(--magenta))}
+.login-card{width:min(420px,100%);background:#fff;border-radius:26px;padding:30px 26px;text-align:center}
+.login-card img{height:58px;margin:0 auto 10px;display:block}
+.code{text-align:center;font-size:1.8rem;letter-spacing:.5em;font-weight:800}
+.msg{margin-top:10px;font-weight:700;min-height:1.3em}.msg.err{color:#b4123c}.msg.ok{color:var(--green)}
+.top{position:sticky;top:0;z-index:40;background:var(--deep);color:#fff}
+.top .in{display:flex;align-items:center;gap:12px;padding:10px 16px;max-width:1200px;margin:0 auto}
+.top img{height:38px;background:#fff;border-radius:10px;padding:3px}
+.top b{font-family:Fraunces,serif;font-size:1.1rem}
+.top a{color:#fff;font-weight:700;text-decoration:none;font-size:.9rem}
+.sp{flex:1}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:12px 16px;max-width:1200px;margin:0 auto;-webkit-overflow-scrolling:touch}
+.tab{flex:none;display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;border:0;background:#fff;font:inherit;font-weight:800;color:var(--ink);cursor:pointer;box-shadow:inset 0 0 0 1px var(--line)}
+.tab[aria-selected=true]{background:var(--purple);color:#fff}
+.tab .n{background:var(--magenta);color:#fff;border-radius:999px;padding:0 7px;font-size:.74rem;min-width:20px;text-align:center}
+main{max-width:1200px;margin:0 auto;padding:6px 16px 80px}
+.panel{display:none}.panel.on{display:block}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:8px 0 14px}
+.stats{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:18px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px;cursor:pointer;text-align:left;font:inherit}
+.stat b{display:block;font-family:Fraunces,serif;font-size:2rem;color:var(--purple);line-height:1.1}
+.stat span{color:var(--muted);font-weight:700;font-size:.88rem}
+.stat.hot b{color:var(--magenta)}
+.list>*+*{margin-top:10px}
+.item{display:flex;gap:12px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap}
+.item .body{flex:1;min-width:220px}.item h3{margin:0 0 2px}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.tblwrap{overflow:auto;border-radius:14px;border:1px solid var(--line);background:#fff}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--soft);font-weight:800;position:sticky;top:0;white-space:nowrap}
+.empty{padding:20px;text-align:center;color:var(--muted);border:2px dashed var(--line);border-radius:16px;background:#fff}
+dialog{border:0;border-radius:22px;padding:22px;width:min(560px,94vw);max-height:92vh;box-shadow:0 30px 80px rgba(0,0,0,.4)}
+dialog::backdrop{background:rgba(42,5,72,.55)}
+.fgrid{display:grid;gap:12px;grid-template-columns:1fr 1fr}.fgrid .full{grid-column:1/-1}
+@media(max-width:560px){.fgrid{grid-template-columns:1fr}}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--deep);color:#fff;padding:11px 20px;border-radius:999px;font-weight:700;z-index:99;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+
+<main id="login" hidden style="max-width:none;padding:24px">
+  <div class="login-card">
+    <img src="assets/sistah-friends-logo.png" alt="Sistah-Friends">
+    <h1 style="font-size:1.6rem">Admin sign in</h1>
+    <p class="muted" id="login-sub">Enter your admin email and we will send you a 6-digit code.</p>
+    <form id="email-form" style="text-align:left">
+      <label>Email<input id="email" type="email" autocomplete="email" required></label>
+      <button class="btn btn-primary" style="width:100%;margin-top:14px" id="send-btn" type="submit">Send my code</button>
+    </form>
+    <form id="code-form" style="text-align:left" hidden>
+      <label>6-digit code<input id="code" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required placeholder="------"></label>
+      <button class="btn btn-primary" style="width:100%;margin-top:14px" id="verify-btn" type="submit">Log in</button>
+    </form>
+    <div class="msg" id="login-msg" role="status" aria-live="polite"></div>
+  </div>
+</main>
+
+<div id="app" hidden>
+  <div class="top"><div class="in">
+    <img src="assets/sistah-friends-logo.png" alt=""><b>Admin</b><span class="sp"></span>
+    <a href="members.html">Member view</a><a href="index.html">Site</a><a href="#" id="signout">Log out</a>
+  </div></div>
+  <nav class="tabs" role="tablist" id="tabs"></nav>
+  <main>
+    <section class="panel on" id="p-overview"></section>
+    <section class="panel" id="p-events"></section>
+    <section class="panel" id="p-members"></section>
+    <section class="panel" id="p-rsvps"></section>
+    <section class="panel" id="p-shop"></section>
+    <section class="panel" id="p-spotlight"></section>
+    <section class="panel" id="p-announce"></section>
+    <section class="panel" id="p-inbox"></section>
+    <section class="panel" id="p-settings"></section>
+  </main>
+</div>
+<div id="denied" hidden style="min-height:100vh;display:grid;place-items:center;padding:24px;text-align:center">
+  <div class="card" style="max-width:420px"><h2>No admin access</h2><p class="muted">This account is not on the admin list. Ask an existing admin to add your email.</p><button class="btn btn-outline" id="denied-out">Log out</button></div>
+</div>
+<dialog id="dlg"><form id="dlg-form"><h3 id="dlg-title"></h3><div class="fgrid" id="dlg-fields"></div>
+  <div class="acts" style="margin-top:16px"><button class="btn btn-primary" type="submit" id="dlg-save">Save</button><button class="btn btn-outline" type="button" id="dlg-cancel">Cancel</button></div></form></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+const sb = supabase.createClient("https://zdgybkbbwrvelarijeye.supabase.co","sb_publishable_C1cVm0nIpr9V4IG_J7aLsA_W4RLA-Bx",{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=v=>String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad=n=>String(n).padStart(2,"0");
+const fmtD=s=>s?new Date(s.length===10?s+"T12:00:00":s).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}):"";
+const fmtT=t=>{if(!t)return"";let[h,m]=t.split(":").map(Number);const ap=h>=12?"PM":"AM";h=h%12||12;return`${h}:${pad(m)} ${ap}`;};
+const safeUrl=u=>/^https?:\/\//i.test(u||"")?u:"";
+const normUrl=v=>{v=String(v||"").trim();if(!v)return"";return/^https?:\/\//i.test(v)?v:"https://"+v.replace(/^\/+/,"");};
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2600);}
+const CATS=["Official Sistah-Friends Gathering","Holiday Giveaway","Book Signing","Pop-Up Shop / Vendor Market","Workshop / Class","Fundraiser / Give-Back","Celebration / Party","Wellness / Fitness","Travel / Trip","Networking","Other"];
+const CIRCLES=["Friendship","Local Events","Travel","Dining","Wellness","Culture","Circles","Giving Back"];
+
+/* ---- generic helpers ---- */
+async function run(q,okMsg){const {error,data}=await q;if(error){console.error(error);toast("Error: "+(error.message||"failed"));return null;}if(okMsg)toast(okMsg);return data===null?[]:data;}
+function csv(rows,cols,name){
+  const q=v=>'"'+String(v==null?"":Array.isArray(v)?v.join("; "):v).replace(/"/g,'""')+'"';
+  const out=[cols.map(c=>q(c[1])).join(",")].concat(rows.map(r=>cols.map(c=>q(typeof c[0]==="function"?c[0](r):r[c[0]])).join(","))).join("\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([out],{type:"text/csv"}));a.download=name;a.click();
+}
+function form(title,fields,vals,onSave){
+  $("#dlg-title").textContent=title;
+  $("#dlg-fields").innerHTML=fields.map(f=>{
+    const v=vals[f.key]==null?"":vals[f.key]; const cls=f.full?' class="full"':'';
+    if(f.type==="file")return`<label${cls}>${esc(f.label)}<input type="file" accept="image/*" data-file="${f.key}"></label>`;
+    if(f.type==="checkbox")return`<div${cls}><label><input type="checkbox" data-k="${f.key}" ${vals[f.key]?"checked":""}>${esc(f.label)}</label></div>`;
+    if(f.type==="select")return`<label${cls}>${esc(f.label)}<select data-k="${f.key}">${f.options.map(o=>{const ov=Array.isArray(o)?o[0]:o,ol=Array.isArray(o)?o[1]:o;return`<option value="${esc(ov)}" ${String(v)===String(ov)?"selected":""}>${esc(ol)}</option>`;}).join("")}</select></label>`;
+    if(f.type==="textarea")return`<label${cls}>${esc(f.label)}<textarea data-k="${f.key}">${esc(v)}</textarea></label>`;
+    return`<label${cls}>${esc(f.label)}<input data-k="${f.key}" type="${f.type||"text"}" value="${esc(v)}" ${f.req?"required":""} ${f.step?`step="${f.step}"`:""}></label>`;
+  }).join("");
+  const dlg=$("#dlg");
+  $("#dlg-form").onsubmit=async e=>{e.preventDefault();const out={};
+    $$("[data-k]",dlg).forEach(el=>{out[el.dataset.k]=el.type==="checkbox"?el.checked:el.value.trim();});
+    $$("[data-file]",dlg).forEach(el=>{out[el.dataset.file]=el.files[0]||null;});
+    $("#dlg-save").disabled=true;const ok=await onSave(out);$("#dlg-save").disabled=false;if(ok!==false)dlg.close();};
+  $("#dlg-cancel").onclick=()=>dlg.close(); dlg.showModal();
+}
+const confirmDel=(what)=>confirm("Delete "+what+"? This cannot be undone.");
+
+/* ---- LOGIN ---- */
+let email="";
+const lm=(t,c)=>{const m=$("#login-msg");m.textContent=t||"";m.className="msg "+(c||"");};
+$("#email-form").addEventListener("submit",async e=>{e.preventDefault();email=$("#email").value.trim().toLowerCase();
+  const {error}=await sb.auth.signInWithOtp({email,options:{shouldCreateUser:true}});
+  if(error){lm("Could not send a code. "+error.message,"err");return;}
+  $("#email-form").hidden=true;$("#code-form").hidden=false;$("#login-sub").textContent="Code sent to "+email;lm("");$("#code").focus();});
+$("#code-form").addEventListener("submit",async e=>{e.preventDefault();
+  const {error}=await sb.auth.verifyOtp({email,token:$("#code").value.trim(),type:"email"});
+  if(error){lm("That code did not work.","err");return;}boot();});
+$("#signout").addEventListener("click",async e=>{e.preventDefault();await sb.auth.signOut();location.reload();});
+$("#denied-out").addEventListener("click",async()=>{await sb.auth.signOut();location.reload();});
+
+/* ---- TABS ---- */
+const TABS=[["overview","Overview"],["events","Events"],["members","Members"],["rsvps","RSVPs & Check-in"],["shop","Shop & Orders"],["spotlight","Spotlight"],["announce","Announcements"],["inbox","Inbox"],["settings","Admins"]];
+const R={overview:()=>renderOverview(),events:()=>renderEvents(),members:()=>renderMembers(),rsvps:()=>renderRsvps(),shop:()=>renderShop(),spotlight:()=>renderSpotlight(),announce:()=>renderAnnounce(),inbox:()=>renderInbox(),settings:()=>renderAdmins()};
+let counts={};
+function drawTabs(){
+  $("#tabs").innerHTML=TABS.map(([k,l])=>{const n=k==="events"?counts.pe:k==="spotlight"?counts.ps:k==="shop"?counts.no:k==="inbox"?counts.nsug:0;
+    return`<button class="tab" role="tab" data-tab="${k}" aria-selected="false">${l}${n?`<span class="n">${n}</span>`:""}</button>`;}).join("");
+  $$(".tab").forEach(t=>t.addEventListener("click",()=>go(t.dataset.tab)));
+}
+let cur="overview";
+function go(k){cur=k;$$(".tab").forEach(t=>t.setAttribute("aria-selected",t.dataset.tab===k));$$(".panel").forEach(p=>p.classList.toggle("on",p.id==="p-"+k));R[k]();window.scrollTo({top:0});}
+const cnt=async(t,f)=>{let q=sb.from(t).select("id",{count:"exact",head:true});if(f)q=f(q);const r=await q;return r.count||0;};
+async function loadCounts(){
+  const today=new Date();const iso=`${today.getFullYear()}-${pad(today.getMonth()+1)}-${pad(today.getDate())}`;
+  const [m,pe,ps,no,rs,rf,sg]=await Promise.all([cnt("sf_members"),cnt("sf_events",q=>q.eq("status","pending")),cnt("sf_spotlight",q=>q.eq("status","pending")),cnt("sf_orders",q=>q.eq("status","new")),cnt("sf_rsvps"),cnt("sf_referrals"),cnt("sf_suggestions")]);
+  counts={m,pe,ps,no,rs,rf,nsug:sg};drawTabs();$$(".tab").forEach(t=>t.setAttribute("aria-selected",t.dataset.tab===cur));
+}
+
+/* ---- OVERVIEW ---- */
+async function renderOverview(){
+  await loadCounts();
+  const [ev,sp]=await Promise.all([sb.from("sf_events").select("id,title,event_date,submitter_name").eq("status","pending").order("created_at").limit(5),sb.from("sf_spotlight").select("id,name,member_name").eq("status","pending").order("created_at").limit(5)]);
+  const stat=(n,l,tab,hot)=>`<button class="stat ${hot&&n?"hot":""}" data-go="${tab}"><b>${n}</b><span>${l}</span></button>`;
+  $("#p-overview").innerHTML=`<div class="head"><h2>Overview</h2></div>
+  <div class="stats">${stat(counts.m,"Members signed up","members")}${stat(counts.pe,"Events to approve","events",1)}${stat(counts.ps,"Spotlights to approve","spotlight",1)}${stat(counts.no,"New orders","shop",1)}${stat(counts.rs,"RSVPs","rsvps")}${stat(counts.rf,"Friend referrals","inbox")}</div>
+  <div class="card"><h3>Quick actions</h3><div class="acts">
+    <button class="btn btn-primary" data-act="new-event">+ Share next event</button>
+    <button class="btn btn-dark" data-act="new-announce">+ Send announcement</button>
+    <button class="btn btn-outline" data-act="new-spot">+ Spotlight someone</button>
+    <button class="btn btn-outline" data-act="new-item">+ Add shop item</button></div></div>
+  <div class="head" style="margin-top:22px"><h3>Waiting for approval</h3></div>
+  <div class="list">${(ev.data||[]).map(e=>`<div class="card item"><div class="body"><span class="pill gold">Event</span><h3>${esc(e.title)}</h3><div class="muted small">${fmtD(e.event_date)} · from ${esc(e.submitter_name||"unknown")}</div></div><div class="acts"><button class="btn btn-green btn-sm" data-ev-status="approved" data-id="${e.id}">Approve</button><button class="btn btn-outline btn-sm" data-go="events">Review</button></div></div>`).join("")}
+  ${(sp.data||[]).map(s=>`<div class="card item"><div class="body"><span class="pill">Spotlight</span><h3>${esc(s.name)}</h3><div class="muted small">${esc(s.member_name||"")}</div></div><div class="acts"><button class="btn btn-green btn-sm" data-sp-status="approved" data-id="${s.id}">Approve</button><button class="btn btn-outline btn-sm" data-go="spotlight">Review</button></div></div>`).join("")}
+  ${(ev.data||[]).length+(sp.data||[]).length?"":'<div class="empty">Nothing waiting. You are all caught up.</div>'}</div>`;
+}
+
+/* ---- EVENTS ---- */
+const EVF=[{key:"title",label:"Event name",req:1,full:1},{key:"category",label:"Type",type:"select",options:CATS},{key:"host",label:"Hosted by"},
+ {key:"event_date",label:"Date",type:"date",req:1},{key:"start_time",label:"Start time",type:"time"},{key:"end_time",label:"End time",type:"time"},
+ {key:"venue",label:"Venue"},{key:"address",label:"Address or city"},{key:"cost",label:"Cost"},{key:"link",label:"Details / ticket link"},
+ {key:"description",label:"Description",type:"textarea",full:1},
+ {key:"official",label:"Official Sistah-Friends gathering (opens RSVPs)",type:"checkbox",full:1},
+ {key:"featured",label:"Feature as the NEXT gathering on the site",type:"checkbox",full:1},
+ {key:"status",label:"Status",type:"select",options:["approved","pending","rejected"]},
+ {key:"announce",label:"Also send an announcement to the bell",type:"checkbox"}];
+async function renderEvents(){
+  const d=await run(sb.from("sf_events").select("*").order("event_date",{ascending:false}).limit(200));if(!d)return;
+  const badge=e=>`<span class="pill ${e.status==="approved"?"green":e.status==="pending"?"gold":"red"}">${e.status}</span> ${e.official?'<span class="pill">official</span>':""} ${e.featured?'<span class="pill green">★ featured</span>':""}`;
+  $("#p-events").innerHTML=`<div class="head"><h2>Events</h2><button class="btn btn-primary" data-act="new-event">+ Share next event</button></div><div class="list">`+
+  (d.map(e=>`<div class="card item"><div class="body">${badge(e)}<h3>${esc(e.title)}</h3><div class="muted small">${fmtD(e.event_date)} ${fmtT(e.start_time)} · ${esc([e.venue,e.address].filter(Boolean).join(", "))}${e.submitter_name?` · submitted by ${esc(e.submitter_name)} (${esc(e.submitter_email||"")})`:""}</div></div>
+   <div class="acts">${e.status!=="approved"?`<button class="btn btn-green btn-sm" data-ev-status="approved" data-id="${e.id}">Approve</button>`:""}${e.status!=="rejected"?`<button class="btn btn-red btn-sm" data-ev-status="rejected" data-id="${e.id}">Reject</button>`:""}
+   <button class="btn btn-outline btn-sm" data-ev-feature="${e.id}">${e.featured?"Unfeature":"★ Feature"}</button><button class="btn btn-outline btn-sm" data-ev-edit="${e.id}">Edit</button><button class="btn btn-red btn-sm" data-ev-del="${e.id}">Delete</button></div></div>`).join("")||'<div class="empty">No events yet. Tap "Share next event".</div>')+`</div>`;
+  window._events=d;
+}
+function eventDialog(e){
+  const isNew=!e;const v=e?{...e}:{status:"approved",official:true,featured:true,category:CATS[0],announce:true};
+  form(isNew?"Share next event":"Edit event",EVF.filter(f=>isNew||f.key!=="announce"),v,async o=>{
+    const row={title:o.title,category:o.category,host:o.host,event_date:o.event_date||null,start_time:o.start_time,end_time:o.end_time,venue:o.venue,address:o.address,cost:o.cost,link:normUrl(o.link),description:o.description,official:o.official,featured:o.featured,status:o.status};
+    if(o.featured&&o.status==="approved")await sb.from("sf_events").update({featured:false}).eq("featured",true);
+    const r=isNew?await run(sb.from("sf_events").insert(row),"Event saved"):await run(sb.from("sf_events").update(row).eq("id",e.id),"Event updated");
+    if(r===null)return false;
+    if(isNew&&o.announce&&o.status==="approved")await sb.from("sf_announcements").insert({title:"New gathering: "+o.title,body:`${fmtD(o.event_date)}${o.venue?" at "+o.venue:""}. Tap to RSVP.`,link:"members.html",audience:"all"});
+    loadCounts();renderEvents();});
+}
+
+/* ---- MEMBERS ---- */
+async function renderMembers(){
+  const [d,pc]=await Promise.all([run(sb.from("sf_members").select("*").order("created_at",{ascending:false}).limit(2000)),cnt("sf_profiles")]);if(!d)return;
+  const seen=new Set(),rows=[];d.filter(r=>r.submission_type!=="Refer a Friend").forEach(r=>{const k=(r.email||"").toLowerCase()||r.id;if(!seen.has(k)){seen.add(k);rows.push(r);}});
+  window._members=rows;
+  $("#p-members").innerHTML=`<div class="head"><h2>Members <span class="muted small">${rows.length} signed up · ${pc} have logged in</span></h2><div class="acts"><input id="msearch" placeholder="Search name, email, city..." style="width:260px;margin:0"><button class="btn btn-outline" id="mexport">Export CSV</button></div></div><div class="tblwrap"><table><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>City</th><th>Birthday</th><th>Interests</th><th>Referred by</th><th>Joined</th></tr></thead><tbody id="mbody"></tbody></table></div>`;
+  const paint=q=>{q=(q||"").toLowerCase();$("#mbody").innerHTML=rows.filter(r=>!q||JSON.stringify([r.first_name,r.last_name,r.email,r.city,r.phone]).toLowerCase().includes(q)).map(r=>`<tr><td>${esc((r.first_name||"")+" "+(r.last_name||""))}</td><td>${esc(r.email)}</td><td>${esc(r.phone)}</td><td>${esc([r.city,r.state].filter(Boolean).join(", "))}</td><td>${esc([r.birthday_month,r.birthday_day].filter(Boolean).join(" "))}</td><td>${esc(r.interests)}</td><td>${esc(r.referred_by)}</td><td>${fmtD(r.created_at)}</td></tr>`).join("");};
+  paint();$("#msearch").oninput=e=>paint(e.target.value);
+  $("#mexport").onclick=()=>csv(rows,[["first_name","First"],["last_name","Last"],["email","Email"],["phone","Phone"],["city","City"],["state","State"],["zip","ZIP"],["birthday_month","Birthday month"],["birthday_day","Birthday day"],["interests","Interests"],["referred_by","Referred by"],["created_at","Joined"]],"sistah-friends-members.csv");
+}
+
+/* ---- RSVPs ---- */
+async function renderRsvps(){
+  const d=await run(sb.from("sf_rsvps").select("*").order("created_at",{ascending:false}).limit(1000));if(!d)return;
+  const events=[...new Set(d.map(r=>r.event_name||"(no event)"))];
+  const sel=window._rsvpSel&&events.includes(window._rsvpSel)?window._rsvpSel:events[0];window._rsvpSel=sel;
+  const rows=d.filter(r=>(r.event_name||"(no event)")===sel);
+  const heads=rows.reduce((a,r)=>a+1+(parseInt(r.guest_count)||0),0),att=rows.filter(r=>r.attended).reduce((a,r)=>a+1+(parseInt(r.guest_count)||0),0);
+  $("#p-rsvps").innerHTML=`<div class="head"><h2>RSVPs & Check-in</h2><button class="btn btn-outline" id="rexport">Export CSV</button></div>
+  ${events.length?`<label>Event<select id="rsel">${events.map(e=>`<option ${e===sel?"selected":""}>${esc(e)}</option>`).join("")}</select></label>
+  <p><span class="pill green">${heads} expected (incl. guests)</span> <span class="pill">${att} checked in</span></p>
+  <div class="tblwrap"><table><thead><tr><th>Here</th><th>Name</th><th>Guests</th><th>Contact</th><th>Notes</th></tr></thead><tbody>${rows.map(r=>`<tr><td><input type="checkbox" data-att="${r.id}" ${r.attended?"checked":""} style="width:22px;min-height:22px"></td><td>${esc(r.name)}</td><td>${esc(r.guest_count||0)} ${esc(r.guest_names?"("+r.guest_names+")":"")}</td><td>${esc(r.email)}<br>${esc(r.phone)}</td><td>${esc(r.notes||r.donation)}</td></tr>`).join("")}</tbody></table></div>`:'<div class="empty">No RSVPs yet.</div>'}`;
+  if(events.length){$("#rsel").onchange=e=>{window._rsvpSel=e.target.value;renderRsvps();};
+    $("#rexport").onclick=()=>csv(rows,[["name","Name"],["email","Email"],["phone","Phone"],["guest_count","Guests"],["guest_names","Guest names"],["donation","Donation"],["notes","Notes"],[r=>r.attended?"yes":"","Attended"]],"rsvps.csv");}
+}
+
+/* ---- SHOP ---- */
+const SHOPF=[{key:"name",label:"Name",req:1,full:1},{key:"kind",label:"Style",type:"select",options:["tee","hoodie","tote"]},{key:"price",label:"Price ($)",type:"number",step:"0.01",req:1},
+ {key:"blurb",label:"Description",type:"textarea",full:1},{key:"colors_txt",label:"Colors (Name:#hex, comma separated)",full:1},{key:"sizes_txt",label:"Sizes (comma separated)",full:1},
+ {key:"photo",label:"Product photo (upload your own; shows instead of the drawing)",type:"file",full:1},{key:"remove_photo",label:"Remove current photo",type:"checkbox"},
+ {key:"sort",label:"Sort order",type:"number"},{key:"active",label:"Visible in the shop",type:"checkbox"}];
+async function uploadPhoto(file,bucket){
+  const bmp=await createImageBitmap(file);const s=Math.min(1,1600/Math.max(bmp.width,bmp.height));
+  const cv=document.createElement("canvas");cv.width=Math.round(bmp.width*s);cv.height=Math.round(bmp.height*s);
+  cv.getContext("2d").drawImage(bmp,0,0,cv.width,cv.height);
+  const blob=await new Promise(r=>cv.toBlob(r,"image/jpeg",.9));
+  const path=`items/${Date.now()}-${Math.random().toString(36).slice(2,8)}.jpg`;
+  const up=await sb.storage.from(bucket).upload(path,blob,{contentType:"image/jpeg"});
+  if(up.error)throw up.error;
+  return sb.storage.from(bucket).getPublicUrl(path).data.publicUrl;
+}
+const colTxt=c=>(c||[]).map(x=>x[0]+":"+x[1]).join(", ");
+const parseCols=t=>t.split(",").map(s=>s.trim()).filter(Boolean).map(s=>{const i=s.lastIndexOf(":");return i<0?[s,"#cccccc"]:[s.slice(0,i).trim(),s.slice(i+1).trim()];});
+async function renderShop(){
+  const [it,od]=await Promise.all([run(sb.from("sf_shop_items").select("*").order("sort")),run(sb.from("sf_orders").select("*").order("created_at",{ascending:false}).limit(200))]);if(!it||!od)return;
+  window._items=it;
+  $("#p-shop").innerHTML=`<div class="head"><h2>Shop</h2><button class="btn btn-primary" data-act="new-item">+ Add item</button></div><div class="list">${it.map(i=>`<div class="card item"><div class="body"><span class="pill ${i.active?"green":"gray"}">${i.active?"visible":"hidden"}</span><h3>${esc(i.name)} · $${Number(i.price).toFixed(2)}</h3>${i.image_url?`<img src="${esc(i.image_url)}" alt="" style="width:90px;height:90px;object-fit:cover;border-radius:12px;float:right;margin-left:10px">`:""}<div class="muted small">${esc(i.blurb)}<br>Colors: ${esc(colTxt(i.colors))} · Sizes: ${esc((i.sizes||[]).join(", "))}</div></div><div class="acts"><button class="btn btn-outline btn-sm" data-item-toggle="${i.id}">${i.active?"Hide":"Show"}</button><button class="btn btn-outline btn-sm" data-item-edit="${i.id}">Edit</button><button class="btn btn-red btn-sm" data-item-del="${i.id}">Delete</button></div></div>`).join("")||'<div class="empty">No items.</div>'}</div>
+  <div class="head" style="margin-top:26px"><h2>Orders</h2><button class="btn btn-outline" id="oexport">Export CSV</button></div>
+  <div class="list">${od.map(o=>`<div class="card item"><div class="body"><span class="pill ${o.status==="new"?"gold":o.status==="fulfilled"?"green":"gray"}">${esc(o.status)}</span><h3>${esc(o.name)} · ${esc(o.order_total)}</h3><div class="muted small">${fmtD(o.created_at)} · ${esc(o.email)} ${esc(o.phone)}<br>${esc(o.order_summary)}<br>${esc(o.fulfillment)} ${esc(o.shipping_address)} ${o.notes?"· Note: "+esc(o.notes):""}</div></div>
+   <label style="min-width:150px">Status<select data-order="${o.id}">${["new","paid","fulfilled","cancelled"].map(s=>`<option ${o.status===s?"selected":""}>${s}</option>`).join("")}</select></label></div>`).join("")||'<div class="empty">No orders yet.</div>'}</div>`;
+  $("#oexport").onclick=()=>csv(od,[["created_at","Date"],["name","Name"],["email","Email"],["phone","Phone"],["order_summary","Order"],["order_total","Total"],["fulfillment","Fulfillment"],["shipping_address","Address"],["status","Status"]],"orders.csv");
+}
+function itemDialog(i){form(i?"Edit item":"Add shop item",SHOPF,i?{...i,colors_txt:colTxt(i.colors),sizes_txt:(i.sizes||[]).join(", ")}:{kind:"tee",active:true,sort:10,colors_txt:"Black:#1d1520, White:#ffffff",sizes_txt:"S, M, L, XL, 2XL"},async o=>{
+  const row={name:o.name,kind:o.kind,price:parseFloat(o.price)||0,blurb:o.blurb,colors:parseCols(o.colors_txt),sizes:o.sizes_txt.split(",").map(s=>s.trim()).filter(Boolean),sort:parseInt(o.sort)||0,active:o.active};
+  try{ if(o.photo) row.image_url=await uploadPhoto(o.photo,"shop"); else if(o.remove_photo) row.image_url=null; }
+  catch(err){console.error(err);toast("Photo upload failed: "+(err.message||"error"));return false;}
+  const r=i?await run(sb.from("sf_shop_items").update(row).eq("id",i.id),"Saved"):await run(sb.from("sf_shop_items").insert(row),"Item added");if(r===null)return false;renderShop();});}
+
+/* ---- SPOTLIGHT ---- */
+const SPF=[{key:"kind",label:"Type",type:"select",options:[["business","Business / project"],["person","Person"],["event","Event"]]},{key:"name",label:"Name / title",req:1},{key:"member_name",label:"Who (person or owner)"},
+ {key:"url",label:"Link"},{key:"image_url",label:"Photo link (optional)",full:1},{key:"blurb",label:"Short blurb",type:"textarea",full:1},{key:"featured",label:"Feature at the top",type:"checkbox"},{key:"status",label:"Status",type:"select",options:["approved","pending","rejected"]}];
+async function renderSpotlight(){
+  const d=await run(sb.from("sf_spotlight").select("*").order("created_at",{ascending:false}).limit(300));if(!d)return;window._spots=d;
+  $("#p-spotlight").innerHTML=`<div class="head"><h2>Spotlight</h2><button class="btn btn-primary" data-act="new-spot">+ Spotlight someone</button></div><div class="list">${d.map(s=>`<div class="card item"><div class="body"><span class="pill ${s.status==="approved"?"green":s.status==="pending"?"gold":"red"}">${s.status}</span> <span class="pill">${esc(s.kind||"business")}</span> ${s.featured?'<span class="pill green">★ featured</span>':""}<h3>${esc(s.name)}</h3><div class="muted small">${esc(s.member_name||"")} ${s.url?`· <a href="${esc(safeUrl(s.url))}" target="_blank" rel="noopener noreferrer">${esc(s.url)}</a>`:""}<br>${esc(s.blurb||"")}</div></div>
+  <div class="acts">${s.status!=="approved"?`<button class="btn btn-green btn-sm" data-sp-status="approved" data-id="${s.id}">Approve</button>`:""}${s.status!=="rejected"?`<button class="btn btn-red btn-sm" data-sp-status="rejected" data-id="${s.id}">Reject</button>`:""}<button class="btn btn-outline btn-sm" data-sp-feature="${s.id}">${s.featured?"Unfeature":"★ Feature"}</button><button class="btn btn-outline btn-sm" data-sp-edit="${s.id}">Edit</button><button class="btn btn-red btn-sm" data-sp-del="${s.id}">Delete</button></div></div>`).join("")||'<div class="empty">No Spotlight entries yet.</div>'}</div>`;
+}
+function spotDialog(s){form(s?"Edit Spotlight":"Spotlight someone",SPF,s||{kind:"person",status:"approved",featured:true},async o=>{
+  const row={kind:o.kind,name:o.name,member_name:o.member_name,url:normUrl(o.url),image_url:normUrl(o.image_url),blurb:o.blurb,featured:o.featured,status:o.status};
+  const r=s?await run(sb.from("sf_spotlight").update(row).eq("id",s.id),"Saved"):await run(sb.from("sf_spotlight").insert(row),"Spotlight added");if(r===null)return false;loadCounts();renderSpotlight();});}
+
+/* ---- ANNOUNCEMENTS ---- */
+async function renderAnnounce(){
+  const d=await run(sb.from("sf_announcements").select("*").order("created_at",{ascending:false}).limit(100));if(!d)return;
+  $("#p-announce").innerHTML=`<div class="head"><h2>Announcements</h2><button class="btn btn-primary" data-act="new-announce">+ New announcement</button></div><p class="muted small">These show in the bell on the website and in members' Alerts tab.</p><div class="list">${d.map(a=>`<div class="card item"><div class="body"><span class="pill ${a.published?"green":"gray"}">${a.published?"live":"hidden"}</span> ${a.pinned?'<span class="pill gold">pinned</span>':""} <span class="pill">${esc(a.audience||"all")}</span><h3>${esc(a.title)}</h3><div class="muted small">${fmtD(a.created_at)} · ${esc(a.body||"")}</div></div><div class="acts"><button class="btn btn-outline btn-sm" data-an-toggle="${a.id}">${a.published?"Hide":"Show"}</button><button class="btn btn-outline btn-sm" data-an-pin="${a.id}">${a.pinned?"Unpin":"Pin"}</button><button class="btn btn-red btn-sm" data-an-del="${a.id}">Delete</button></div></div>`).join("")||'<div class="empty">No announcements.</div>'}</div>`;
+  window._an=d;
+}
+function annDialog(){form("New announcement",[{key:"title",label:"Title",req:1,full:1},{key:"body",label:"Message",type:"textarea",full:1},{key:"link",label:"Link (optional, e.g. members.html or https://...)",full:1},
+ {key:"audience",label:"Who sees it",type:"select",options:[["all","Everyone"]].concat(CIRCLES.map(c=>[c,c+" Circle only"]))},{key:"pinned",label:"Pin to the top",type:"checkbox"}],{audience:"all"},async o=>{
+  const r=await run(sb.from("sf_announcements").insert({title:o.title,body:o.body,link:o.link,audience:o.audience,pinned:o.pinned,published:true}),"Announcement sent");if(r===null)return false;renderAnnounce();});}
+
+/* ---- INBOX ---- */
+async function renderInbox(){
+  const [sg,rf,ot]=await Promise.all([run(sb.from("sf_suggestions").select("*").order("created_at",{ascending:false}).limit(100)),run(sb.from("sf_referrals").select("*").order("created_at",{ascending:false}).limit(200)),run(sb.from("sf_other_submissions").select("*").order("created_at",{ascending:false}).limit(50))]);if(!sg||!rf||!ot)return;
+  $("#p-inbox").innerHTML=`<div class="head"><h2>Suggestions</h2></div><div class="list">${sg.map(s=>`<div class="card item"><div class="body"><span class="pill">${esc(s.suggestion_type)}</span><h3>${esc(s.suggestion_name)}</h3><div class="small">${esc(s.details)}</div><div class="muted small">${esc(s.name)} · ${esc(s.email)} · ${fmtD(s.created_at)}</div></div><button class="btn btn-red btn-sm" data-del-row="sf_suggestions:${s.id}">Delete</button></div>`).join("")||'<div class="empty">No suggestions yet.</div>'}</div>
+  <div class="head" style="margin-top:24px"><h2>Friend referrals</h2><button class="btn btn-outline" id="rfexport">Export CSV</button></div>
+  <div class="tblwrap"><table><thead><tr><th>Referred by</th><th>Friend</th><th>Friend email</th><th>Friend phone</th><th>Date</th></tr></thead><tbody>${rf.map(r=>`<tr><td>${esc(r.referrer_name)}<br><span class="muted">${esc(r.referrer_email)}</span></td><td>${esc((r.friend_first_name||"")+" "+(r.friend_last_name||""))}</td><td>${esc(r.friend_email)}</td><td>${esc(r.friend_phone)}</td><td>${fmtD(r.created_at)}</td></tr>`).join("")}</tbody></table></div>
+  ${ot.length?`<div class="head" style="margin-top:24px"><h2>Other submissions</h2></div><div class="list">${ot.map(o=>`<div class="card small"><b>${esc(o.form_name)}</b> · ${fmtD(o.created_at)}<pre style="white-space:pre-wrap;margin:6px 0 0">${esc(JSON.stringify(o.extra,null,1))}</pre></div>`).join("")}</div>`:""}`;
+  $("#rfexport").onclick=()=>csv(rf,[["referrer_name","Referrer"],["referrer_email","Referrer email"],["friend_first_name","Friend first"],["friend_last_name","Friend last"],["friend_email","Friend email"],["friend_phone","Friend phone"],["created_at","Date"]],"referrals.csv");
+}
+
+/* ---- ADMINS ---- */
+async function renderAdmins(){
+  const d=await run(sb.from("sf_admins").select("email").order("email"));if(!d)return;
+  $("#p-settings").innerHTML=`<div class="head"><h2>Admins</h2><button class="btn btn-primary" id="add-admin">+ Add admin</button></div><p class="muted small">Anyone listed here can log in with an emailed code and manage everything on this page.</p><div class="list">${d.map(a=>`<div class="card item"><div class="body"><b>${esc(a.email)}</b></div><button class="btn btn-red btn-sm" data-admin-del="${esc(a.email)}">Remove</button></div>`).join("")}</div>`;
+  $("#add-admin").onclick=()=>form("Add admin",[{key:"email",label:"Email address",type:"email",req:1,full:1}],{},async o=>{const r=await run(sb.from("sf_admins").insert({email:o.email.toLowerCase()}),"Admin added");if(r===null)return false;renderAdmins();});
+}
+
+/* ---- CLICK ROUTER ---- */
+document.addEventListener("click",async e=>{
+  const t=e.target.closest("button,a");if(!t)return;const D=t.dataset;
+  if(D.go){go(D.go);return;}
+  if(D.act==="new-event"){eventDialog(null);return;}
+  if(D.act==="new-announce"){annDialog();return;}
+  if(D.act==="new-spot"){spotDialog(null);return;}
+  if(D.act==="new-item"){itemDialog(null);return;}
+  if(D.evStatus){await run(sb.from("sf_events").update({status:D.evStatus}).eq("id",D.id),"Updated");await loadCounts();R[cur]();return;}
+  if(D.spStatus){await run(sb.from("sf_spotlight").update({status:D.spStatus}).eq("id",D.id),"Updated");await loadCounts();R[cur]();return;}
+  if(D.evFeature){const ev=window._events.find(x=>x.id===D.evFeature);if(!ev.featured)await sb.from("sf_events").update({featured:false}).eq("featured",true);await run(sb.from("sf_events").update({featured:!ev.featured}).eq("id",ev.id),"Updated");renderEvents();return;}
+  if(D.evEdit){eventDialog(window._events.find(x=>x.id===D.evEdit));return;}
+  if(D.evDel){if(confirmDel("this event")){await run(sb.from("sf_events").delete().eq("id",D.evDel),"Deleted");loadCounts();renderEvents();}return;}
+  if(D.itemEdit){itemDialog(window._items.find(x=>x.id===D.itemEdit));return;}
+  if(D.itemToggle){const i=window._items.find(x=>x.id===D.itemToggle);await run(sb.from("sf_shop_items").update({active:!i.active}).eq("id",i.id),"Updated");renderShop();return;}
+  if(D.itemDel){if(confirmDel("this shop item")){await run(sb.from("sf_shop_items").delete().eq("id",D.itemDel),"Deleted");renderShop();}return;}
+  if(D.spEdit){spotDialog(window._spots.find(x=>x.id===D.spEdit));return;}
+  if(D.spFeature){const s=window._spots.find(x=>x.id===D.spFeature);await run(sb.from("sf_spotlight").update({featured:!s.featured}).eq("id",s.id),"Updated");renderSpotlight();return;}
+  if(D.spDel){if(confirmDel("this Spotlight entry")){await run(sb.from("sf_spotlight").delete().eq("id",D.spDel),"Deleted");loadCounts();renderSpotlight();}return;}
+  if(D.anToggle){const a=window._an.find(x=>x.id===D.anToggle);await run(sb.from("sf_announcements").update({published:!a.published}).eq("id",a.id),"Updated");renderAnnounce();return;}
+  if(D.anPin){const a=window._an.find(x=>x.id===D.anPin);await run(sb.from("sf_announcements").update({pinned:!a.pinned}).eq("id",a.id),"Updated");renderAnnounce();return;}
+  if(D.anDel){if(confirmDel("this announcement")){await run(sb.from("sf_announcements").delete().eq("id",D.anDel),"Deleted");renderAnnounce();}return;}
+  if(D.delRow){const[tb,id]=D.delRow.split(":");if(confirmDel("this entry")){await run(sb.from(tb).delete().eq("id",id),"Deleted");loadCounts();renderInbox();}return;}
+  if(D.adminDel){if(confirmDel(D.adminDel+" as an admin")){await run(sb.from("sf_admins").delete().eq("email",D.adminDel),"Removed");renderAdmins();}return;}
+});
+document.addEventListener("change",async e=>{
+  const o=e.target.dataset.order;if(o){await run(sb.from("sf_orders").update({status:e.target.value}).eq("id",o),"Order updated");loadCounts();return;}
+  const a=e.target.dataset.att;if(a){await run(sb.from("sf_rsvps").update({attended:e.target.checked}).eq("id",a));renderRsvps();}
+});
+
+/* ---- BOOT ---- */
+async function boot(){
+  const {data:{session}}=await sb.auth.getSession();
+  if(!session){$("#login").hidden=false;$("#app").hidden=true;return;}
+  const r=await sb.rpc("sf_is_admin");
+  $("#login").hidden=true;
+  if(r.data!==true){$("#denied").hidden=false;$("#app").hidden=true;return;}
+  $("#denied").hidden=true;$("#app").hidden=false;
+  await loadCounts();go("overview");
+}
+boot();
+</script>
+</body>
+</html>
