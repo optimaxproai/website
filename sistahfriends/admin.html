@@ -140,6 +140,7 @@ function form(title,fields,vals,onSave){
   $("#dlg-title").textContent=title;
   $("#dlg-fields").innerHTML=fields.map(f=>{
     const v=vals[f.key]==null?"":vals[f.key]; const cls=f.full?' class="full"':'';
+    if(f.type==="file")return`<label${cls}>${esc(f.label)}<input type="file" accept="image/*" data-file="${f.key}"></label>`;
     if(f.type==="checkbox")return`<div${cls}><label><input type="checkbox" data-k="${f.key}" ${vals[f.key]?"checked":""}>${esc(f.label)}</label></div>`;
     if(f.type==="select")return`<label${cls}>${esc(f.label)}<select data-k="${f.key}">${f.options.map(o=>{const ov=Array.isArray(o)?o[0]:o,ol=Array.isArray(o)?o[1]:o;return`<option value="${esc(ov)}" ${String(v)===String(ov)?"selected":""}>${esc(ol)}</option>`;}).join("")}</select></label>`;
     if(f.type==="textarea")return`<label${cls}>${esc(f.label)}<textarea data-k="${f.key}">${esc(v)}</textarea></label>`;
@@ -148,6 +149,7 @@ function form(title,fields,vals,onSave){
   const dlg=$("#dlg");
   $("#dlg-form").onsubmit=async e=>{e.preventDefault();const out={};
     $$("[data-k]",dlg).forEach(el=>{out[el.dataset.k]=el.type==="checkbox"?el.checked:el.value.trim();});
+    $$("[data-file]",dlg).forEach(el=>{out[el.dataset.file]=el.files[0]||null;});
     $("#dlg-save").disabled=true;const ok=await onSave(out);$("#dlg-save").disabled=false;if(ok!==false)dlg.close();};
   $("#dlg-cancel").onclick=()=>dlg.close(); dlg.showModal();
 }
@@ -260,13 +262,24 @@ async function renderRsvps(){
 /* ---- SHOP ---- */
 const SHOPF=[{key:"name",label:"Name",req:1,full:1},{key:"kind",label:"Style",type:"select",options:["tee","hoodie","tote"]},{key:"price",label:"Price ($)",type:"number",step:"0.01",req:1},
  {key:"blurb",label:"Description",type:"textarea",full:1},{key:"colors_txt",label:"Colors (Name:#hex, comma separated)",full:1},{key:"sizes_txt",label:"Sizes (comma separated)",full:1},
+ {key:"photo",label:"Product photo (upload your own; shows instead of the drawing)",type:"file",full:1},{key:"remove_photo",label:"Remove current photo",type:"checkbox"},
  {key:"sort",label:"Sort order",type:"number"},{key:"active",label:"Visible in the shop",type:"checkbox"}];
+async function uploadPhoto(file,bucket){
+  const bmp=await createImageBitmap(file);const s=Math.min(1,1600/Math.max(bmp.width,bmp.height));
+  const cv=document.createElement("canvas");cv.width=Math.round(bmp.width*s);cv.height=Math.round(bmp.height*s);
+  cv.getContext("2d").drawImage(bmp,0,0,cv.width,cv.height);
+  const blob=await new Promise(r=>cv.toBlob(r,"image/jpeg",.9));
+  const path=`items/${Date.now()}-${Math.random().toString(36).slice(2,8)}.jpg`;
+  const up=await sb.storage.from(bucket).upload(path,blob,{contentType:"image/jpeg"});
+  if(up.error)throw up.error;
+  return sb.storage.from(bucket).getPublicUrl(path).data.publicUrl;
+}
 const colTxt=c=>(c||[]).map(x=>x[0]+":"+x[1]).join(", ");
 const parseCols=t=>t.split(",").map(s=>s.trim()).filter(Boolean).map(s=>{const i=s.lastIndexOf(":");return i<0?[s,"#cccccc"]:[s.slice(0,i).trim(),s.slice(i+1).trim()];});
 async function renderShop(){
   const [it,od]=await Promise.all([run(sb.from("sf_shop_items").select("*").order("sort")),run(sb.from("sf_orders").select("*").order("created_at",{ascending:false}).limit(200))]);if(!it||!od)return;
   window._items=it;
-  $("#p-shop").innerHTML=`<div class="head"><h2>Shop</h2><button class="btn btn-primary" data-act="new-item">+ Add item</button></div><div class="list">${it.map(i=>`<div class="card item"><div class="body"><span class="pill ${i.active?"green":"gray"}">${i.active?"visible":"hidden"}</span><h3>${esc(i.name)} · $${Number(i.price).toFixed(2)}</h3><div class="muted small">${esc(i.blurb)}<br>Colors: ${esc(colTxt(i.colors))} · Sizes: ${esc((i.sizes||[]).join(", "))}</div></div><div class="acts"><button class="btn btn-outline btn-sm" data-item-toggle="${i.id}">${i.active?"Hide":"Show"}</button><button class="btn btn-outline btn-sm" data-item-edit="${i.id}">Edit</button><button class="btn btn-red btn-sm" data-item-del="${i.id}">Delete</button></div></div>`).join("")||'<div class="empty">No items.</div>'}</div>
+  $("#p-shop").innerHTML=`<div class="head"><h2>Shop</h2><button class="btn btn-primary" data-act="new-item">+ Add item</button></div><div class="list">${it.map(i=>`<div class="card item"><div class="body"><span class="pill ${i.active?"green":"gray"}">${i.active?"visible":"hidden"}</span><h3>${esc(i.name)} · $${Number(i.price).toFixed(2)}</h3>${i.image_url?`<img src="${esc(i.image_url)}" alt="" style="width:90px;height:90px;object-fit:cover;border-radius:12px;float:right;margin-left:10px">`:""}<div class="muted small">${esc(i.blurb)}<br>Colors: ${esc(colTxt(i.colors))} · Sizes: ${esc((i.sizes||[]).join(", "))}</div></div><div class="acts"><button class="btn btn-outline btn-sm" data-item-toggle="${i.id}">${i.active?"Hide":"Show"}</button><button class="btn btn-outline btn-sm" data-item-edit="${i.id}">Edit</button><button class="btn btn-red btn-sm" data-item-del="${i.id}">Delete</button></div></div>`).join("")||'<div class="empty">No items.</div>'}</div>
   <div class="head" style="margin-top:26px"><h2>Orders</h2><button class="btn btn-outline" id="oexport">Export CSV</button></div>
   <div class="list">${od.map(o=>`<div class="card item"><div class="body"><span class="pill ${o.status==="new"?"gold":o.status==="fulfilled"?"green":"gray"}">${esc(o.status)}</span><h3>${esc(o.name)} · ${esc(o.order_total)}</h3><div class="muted small">${fmtD(o.created_at)} · ${esc(o.email)} ${esc(o.phone)}<br>${esc(o.order_summary)}<br>${esc(o.fulfillment)} ${esc(o.shipping_address)} ${o.notes?"· Note: "+esc(o.notes):""}</div></div>
    <label style="min-width:150px">Status<select data-order="${o.id}">${["new","paid","fulfilled","cancelled"].map(s=>`<option ${o.status===s?"selected":""}>${s}</option>`).join("")}</select></label></div>`).join("")||'<div class="empty">No orders yet.</div>'}</div>`;
@@ -274,6 +287,8 @@ async function renderShop(){
 }
 function itemDialog(i){form(i?"Edit item":"Add shop item",SHOPF,i?{...i,colors_txt:colTxt(i.colors),sizes_txt:(i.sizes||[]).join(", ")}:{kind:"tee",active:true,sort:10,colors_txt:"Black:#1d1520, White:#ffffff",sizes_txt:"S, M, L, XL, 2XL"},async o=>{
   const row={name:o.name,kind:o.kind,price:parseFloat(o.price)||0,blurb:o.blurb,colors:parseCols(o.colors_txt),sizes:o.sizes_txt.split(",").map(s=>s.trim()).filter(Boolean),sort:parseInt(o.sort)||0,active:o.active};
+  try{ if(o.photo) row.image_url=await uploadPhoto(o.photo,"shop"); else if(o.remove_photo) row.image_url=null; }
+  catch(err){console.error(err);toast("Photo upload failed: "+(err.message||"error"));return false;}
   const r=i?await run(sb.from("sf_shop_items").update(row).eq("id",i.id),"Saved"):await run(sb.from("sf_shop_items").insert(row),"Item added");if(r===null)return false;renderShop();});}
 
 /* ---- SPOTLIGHT ---- */

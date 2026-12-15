@@ -265,3 +265,15 @@ create policy "avatars own delete" on storage.objects for delete to authenticate
 -- Admin can manage the admin list
 drop policy if exists "admin all" on public.sf_admins;
 create policy "admin all" on public.sf_admins for all to authenticated using (public.sf_is_admin()) with check (public.sf_is_admin());
+-- Shop photos: lets you upload your own merchandise photos from the admin page. Safe to re-run.
+alter table public.sf_shop_items add column if not exists image_url text;
+
+insert into storage.buckets (id, name, public) values ('shop','shop', true) on conflict (id) do nothing;
+drop policy if exists "shop public read" on storage.objects;
+drop policy if exists "shop admin insert" on storage.objects;
+drop policy if exists "shop admin update" on storage.objects;
+drop policy if exists "shop admin delete" on storage.objects;
+create policy "shop public read" on storage.objects for select to anon, authenticated using (bucket_id = 'shop');
+create policy "shop admin insert" on storage.objects for insert to authenticated with check (bucket_id = 'shop' and public.sf_is_admin());
+create policy "shop admin update" on storage.objects for update to authenticated using (bucket_id = 'shop' and public.sf_is_admin());
+create policy "shop admin delete" on storage.objects for delete to authenticated using (bucket_id = 'shop' and public.sf_is_admin());

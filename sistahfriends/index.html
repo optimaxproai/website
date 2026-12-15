@@ -7,7 +7,7 @@
 <meta name="description" content="Sistah-Friends is a vibrant Atlanta community for women of color: events, travel, Circles, giving back, and supporting Black-owned businesses. See the calendar, share your event, refer a friend, and shop merch.">
 <meta property="og:title" content="Sistah-Friends — Life is Better with Your Sistahs">
 <meta property="og:description" content="See upcoming gatherings, share your event, refer a friend and rep the sisterhood.">
-<meta property="og:image" content="https://www.optimaxproai.com/sistahfriends/assets/hero.jpg">
+<meta property="og:image" content="https://www.optimaxproai.com/sistahfriends/assets/hd/hero.jpg">
 <meta name="theme-color" content="#520074">
 <link rel="icon" href="assets/sistah-friends-logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -75,7 +75,7 @@ nav.main a:hover{background:var(--soft);color:var(--purple)}
 
 /* Hero */
 .hero{position:relative;color:#fff;overflow:hidden;background:var(--deep)}
-.hero-img{position:absolute;inset:0;background:url(assets/hero.jpg) center 30%/cover}
+.hero-img{position:absolute;inset:0;background:url(assets/hd/hero.jpg) center 30%/cover}
 .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(42,5,72,.94) 0%,rgba(82,0,116,.78) 42%,rgba(82,0,116,.15) 75%,transparent)}
 .hero-inner{position:relative;z-index:1;padding:clamp(70px,11vw,130px) 0 clamp(60px,9vw,110px);max-width:620px}
 .hero h1{color:#fff;font-size:clamp(2.6rem,6.4vw,4.6rem);font-weight:800}
@@ -181,6 +181,7 @@ label.check input{width:20px;height:20px;flex:none;margin-top:2px;accent-color:v
 .prod-art[data-kind="tote"] .print{top:52%;width:34%;left:33%}
 .prod-art[data-kind="hoodie"] .print{top:40%}
 .prod-art .on-dark{background:#fff;border-radius:10px}
+.prod-art .prod-photo{width:100%;height:100%;object-fit:cover;display:block}
 .prod-body{padding:18px 20px 20px;display:grid;gap:12px}
 .prod-body h3{margin:0}
 .price{font-family:Fraunces,serif;font-size:1.5rem;color:var(--magenta);font-weight:800}
@@ -431,7 +432,7 @@ footer h4{color:var(--gold);margin:0 0 8px;font-size:.8rem;letter-spacing:.14em;
         <div><b>2</b><span><strong>We review it</strong> — usually within a day — and email you once it's live.</span></div>
         <div><b>3</b><span><strong>Sistahs show up.</strong> Your event appears on the calendar with a link and an add-to-calendar button.</span></div>
       </div>
-      <img class="side-photo" src="assets/together.jpg" alt="Four women of color in bright colors laughing together" loading="lazy" width="780" height="420">
+      <img class="side-photo" src="assets/hd/together.jpg" alt="Four women of color in bright colors laughing together" loading="lazy" width="780" height="420">
     </div>
     <div class="panel">
       <form class="form" id="eventForm" data-type="event">
@@ -531,7 +532,7 @@ footer h4{color:var(--gold);margin:0 0 8px;font-size:.8rem;letter-spacing:.14em;
         <div><h3>🤲🏾 Give Back</h3><p>Make a difference through giving and service.</p></div>
       </div>
     </div>
-    <div class="photo-card"><img src="assets/brunch.jpg" alt="Women of color sharing brunch and laughter around a table" loading="lazy" width="810" height="420"></div>
+    <div class="photo-card"><img src="assets/hd/brunch.jpg" alt="Women of color sharing brunch and laughter around a table" loading="lazy" width="810" height="420"></div>
   </div>
 </section>
 
@@ -539,7 +540,7 @@ footer h4{color:var(--gold);margin:0 0 8px;font-size:.8rem;letter-spacing:.14em;
 <section class="section" id="circles">
   <div class="wrap">
     <div class="split even">
-      <div class="photo-card"><img src="assets/connection.jpg" alt="Two women of color smiling cheek to cheek" loading="lazy" width="792" height="420"></div>
+      <div class="photo-card"><img src="assets/hd/connection.jpg" alt="Two women of color smiling cheek to cheek" loading="lazy" width="792" height="420"></div>
       <div>
         <div class="eyebrow">Smaller communities</div>
         <h2>Find your Circle</h2>
@@ -712,11 +713,11 @@ footer h4{color:var(--gold);margin:0 0 8px;font-size:.8rem;letter-spacing:.14em;
 </section>
 
 <section class="wrap strip" aria-label="Sistah-Friends photo gallery" style="padding-bottom:56px">
-  <img src="assets/hero.jpg" alt="Women of color enjoying coffee with Sistah-Friends mugs" loading="lazy" style="object-position:30% 30%">
-  <img src="assets/together.jpg" alt="Four women of color in bright colors" loading="lazy">
-  <img src="assets/travel.jpg" alt="Three women of color in sun hats on an outdoor trip" loading="lazy">
-  <img src="assets/brunch.jpg" alt="Women of color at brunch" loading="lazy">
-  <img src="assets/connection.jpg" alt="Two friends smiling together" loading="lazy">
+  <img src="assets/hd/hero.jpg" alt="Women of color enjoying coffee with Sistah-Friends mugs" loading="lazy" style="object-position:30% 30%">
+  <img src="assets/hd/together.jpg" alt="Four women of color in bright colors" loading="lazy">
+  <img src="assets/hd/travel.jpg" alt="Three women of color in sun hats on an outdoor trip" loading="lazy">
+  <img src="assets/hd/brunch.jpg" alt="Women of color at brunch" loading="lazy">
+  <img src="assets/hd/connection.jpg" alt="Two friends smiling together" loading="lazy">
 </section>
 
 <section class="hosted">
@@ -1056,7 +1057,7 @@ const cart = [];
 function renderProducts(){
   $("#products").innerHTML = SF_PRODUCTS.map((p,i)=>`
     <article class="prod" data-i="${i}">
-      <div class="prod-art" data-kind="${p.kind}">${ART[p.kind]}<img class="print" src="assets/sistah-friends-logo.png" alt=""></div>
+      <div class="prod-art" data-kind="${p.kind}">${p.image?`<img class="prod-photo" src="${esc(p.image)}" alt="${esc(p.item)}" loading="lazy">`:`${ART[p.kind]}<img class="print" src="assets/sistah-friends-logo.png" alt="">`}</div>
       <div class="prod-body">
         <div class="row" style="justify-content:space-between"><h3>${esc(p.item.replace("Sistah-Friends ",""))}</h3><span class="price">$${p.price}</span></div>
         <p class="hint" style="margin:0;font-size:.88rem">${esc(p.blurb)}</p>
@@ -1072,10 +1073,10 @@ function renderProducts(){
   $$(".prod").forEach(card => {
     const p = SF_PRODUCTS[card.dataset.i];
     const paint = j => {
-      card.querySelector(".g").setAttribute("fill", p.colors[j][1]);
+      const g=card.querySelector(".g"); if(g) g.setAttribute("fill", p.colors[j][1]);
       card.querySelector(".cname").textContent = p.colors[j][0];
       const dark = ["#1d1520","#5a1a8c"].includes(p.colors[j][1]);
-      card.querySelector(".print").classList.toggle("on-dark", dark);
+      const pr=card.querySelector(".print"); if(pr) pr.classList.toggle("on-dark", dark);
       $$(".swatch", card).forEach((s,k)=>s.setAttribute("aria-pressed", k===j));
       card.dataset.c = j;
     };
@@ -1175,12 +1176,12 @@ renderProducts(); renderCart(); renderCalendar(); updateFeatured(); SF_DB.loadSp
 /* ---------- Shop items from Supabase (admin-managed) + referral link capture ---------- */
 (function(){
   try{ const r=new URLSearchParams(location.search).get("ref"); if(r){ const i=document.querySelector('input[name="Referred By"]'); if(i) i.value=r.slice(0,40); } }catch(_){}
-  fetch(SF_SUPABASE_URL+"/rest/v1/sf_shop_items?select=name,kind,price,blurb,colors,sizes&order=sort.asc",
+  fetch(SF_SUPABASE_URL+"/rest/v1/sf_shop_items?select=name,kind,price,blurb,colors,sizes,image_url&order=sort.asc",
     {headers:{"apikey":SF_SUPABASE_KEY,"Authorization":"Bearer "+SF_SUPABASE_KEY}})
     .then(r=>r.ok?r.json():[]).then(rows=>{
       if(!rows||!rows.length) return;
       SF_PRODUCTS.splice(0,SF_PRODUCTS.length,...rows.map(x=>({item:x.name,kind:ART[x.kind]?x.kind:"tee",price:Number(x.price),blurb:x.blurb||"",
-        colors:(x.colors&&x.colors.length)?x.colors:[["Black","#1d1520"]],sizes:(x.sizes&&x.sizes.length)?x.sizes:["One Size"]})));
+        image:(/^https:\/\//.test(x.image_url||"")?x.image_url:""),colors:(x.colors&&x.colors.length)?x.colors:[["Black","#1d1520"]],sizes:(x.sizes&&x.sizes.length)?x.sizes:["One Size"]})));
       renderProducts();
     }).catch(()=>{});
 })();
