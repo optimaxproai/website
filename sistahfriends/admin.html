@@ -110,6 +110,7 @@ dialog::backdrop{background:rgba(42,5,72,.55)}
     <section class="panel" id="p-shop"></section>
     <section class="panel" id="p-spotlight"></section>
     <section class="panel" id="p-announce"></section>
+    <section class="panel" id="p-boards"></section>
     <section class="panel" id="p-inbox"></section>
     <section class="panel" id="p-settings"></section>
   </main>
@@ -180,11 +181,11 @@ $("#signout").addEventListener("click",async e=>{e.preventDefault();await sb.aut
 $("#denied-out").addEventListener("click",async()=>{await sb.auth.signOut();location.reload();});
 
 /* ---- TABS ---- */
-const TABS=[["overview","Overview"],["events","Events"],["members","Members"],["rsvps","RSVPs & Check-in"],["shop","Shop & Orders"],["spotlight","Spotlight"],["announce","Announcements"],["inbox","Inbox"],["settings","Admins"]];
-const R={overview:()=>renderOverview(),events:()=>renderEvents(),members:()=>renderMembers(),rsvps:()=>renderRsvps(),shop:()=>renderShop(),spotlight:()=>renderSpotlight(),announce:()=>renderAnnounce(),inbox:()=>renderInbox(),settings:()=>renderAdmins()};
+const TABS=[["overview","Overview"],["events","Events"],["members","Members"],["rsvps","RSVPs & Check-in"],["shop","Shop & Orders"],["spotlight","Spotlight"],["announce","Announcements"],["boards","Circle Boards"],["inbox","Inbox"],["settings","Admins"]];
+const R={overview:()=>renderOverview(),events:()=>renderEvents(),members:()=>renderMembers(),rsvps:()=>renderRsvps(),shop:()=>renderShop(),spotlight:()=>renderSpotlight(),announce:()=>renderAnnounce(),boards:()=>renderBoards(),inbox:()=>renderInbox(),settings:()=>renderAdmins()};
 let counts={};
 function drawTabs(){
-  $("#tabs").innerHTML=TABS.map(([k,l])=>{const n=k==="events"?counts.pe:k==="spotlight"?counts.ps:k==="shop"?counts.no:k==="inbox"?counts.nsug:0;
+  $("#tabs").innerHTML=TABS.map(([k,l])=>{const n=k==="events"?counts.pe:k==="spotlight"?counts.ps:k==="shop"?counts.no:k==="inbox"?counts.nsug:k==="boards"?counts.nrep:0;
     return`<button class="tab" role="tab" data-tab="${k}" aria-selected="false">${l}${n?`<span class="n">${n}</span>`:""}</button>`;}).join("");
   $$(".tab").forEach(t=>t.addEventListener("click",()=>go(t.dataset.tab)));
 }
@@ -193,8 +194,8 @@ function go(k){cur=k;$$(".tab").forEach(t=>t.setAttribute("aria-selected",t.data
 const cnt=async(t,f)=>{let q=sb.from(t).select("id",{count:"exact",head:true});if(f)q=f(q);const r=await q;return r.count||0;};
 async function loadCounts(){
   const today=new Date();const iso=`${today.getFullYear()}-${pad(today.getMonth()+1)}-${pad(today.getDate())}`;
-  const [m,pe,ps,no,rs,rf,sg]=await Promise.all([cnt("sf_members"),cnt("sf_events",q=>q.eq("status","pending")),cnt("sf_spotlight",q=>q.eq("status","pending")),cnt("sf_orders",q=>q.eq("status","new")),cnt("sf_rsvps"),cnt("sf_referrals"),cnt("sf_suggestions")]);
-  counts={m,pe,ps,no,rs,rf,nsug:sg};drawTabs();$$(".tab").forEach(t=>t.setAttribute("aria-selected",t.dataset.tab===cur));
+  const [m,pe,ps,no,rs,rf,sg,nrep]=await Promise.all([cnt("sf_members"),cnt("sf_events",q=>q.eq("status","pending")),cnt("sf_spotlight",q=>q.eq("status","pending")),cnt("sf_orders",q=>q.eq("status","new")),cnt("sf_rsvps"),cnt("sf_referrals"),cnt("sf_suggestions"),cnt("sf_reports",q=>q.eq("resolved",false)).catch(()=>0)]);
+  counts={m,pe,ps,no,rs,rf,nsug:sg,nrep};drawTabs();$$(".tab").forEach(t=>t.setAttribute("aria-selected",t.dataset.tab===cur));
 }
 
 /* ---- OVERVIEW ---- */
@@ -324,6 +325,17 @@ function annDialog(){form("New announcement",[{key:"title",label:"Title",req:1,f
  {key:"audience",label:"Who sees it",type:"select",options:[["all","Everyone"]].concat(CIRCLES.map(c=>[c,c+" Circle only"]))},{key:"pinned",label:"Pin to the top",type:"checkbox"}],{audience:"all"},async o=>{
   const r=await run(sb.from("sf_announcements").insert({title:o.title,body:o.body,link:o.link,audience:o.audience,pinned:o.pinned,published:true}),"Announcement sent");if(r===null)return false;renderAnnounce();});}
 
+
+/* ---- CIRCLE BOARDS MODERATION ---- */
+async function renderBoards(){
+  const [rp,ps]=await Promise.all([sb.from("sf_reports").select("id,created_at,reason,resolved,post:sf_posts(id,circle,author_name,body,hidden)").eq("resolved",false).order("created_at",{ascending:false}).limit(100),
+    sb.from("sf_posts").select("id,created_at,circle,author_name,body,hidden,parent_id").order("created_at",{ascending:false}).limit(100)]);
+  if(rp.error||ps.error){$("#p-boards").innerHTML='<div class="head"><h2>Circle Boards</h2></div><div class="empty">Run the Circle boards SQL first, then refresh.</div>';return;}
+  $("#p-boards").innerHTML=`<div class="head"><h2>Reported posts</h2></div><div class="list">${(rp.data||[]).map(r=>`<div class="card item"><div class="body"><span class="pill red">reported</span> <span class="pill">${esc(r.post?r.post.circle:"")}</span><h3>${esc(r.post?r.post.author_name:"(deleted)")}</h3><div class="small">${esc(r.post?r.post.body:"")}</div><div class="muted small">${fmtD(r.created_at)}</div></div>
+    <div class="acts">${r.post?`<button class="btn btn-red btn-sm" data-bp-hide="${r.post.id}">Hide post</button>`:""}<button class="btn btn-outline btn-sm" data-rep-resolve="${r.id}">Dismiss</button></div></div>`).join("")||'<div class="empty">No reports. 🎉</div>'}</div>
+  <div class="head" style="margin-top:24px"><h2>Recent posts</h2></div><div class="list">${(ps.data||[]).map(p=>`<div class="card item"><div class="body"><span class="pill">${esc(p.circle)}</span> ${p.hidden?'<span class="pill gray">hidden</span>':""} ${p.parent_id?'<span class="pill gray">reply</span>':""}<h3>${esc(p.author_name||"Sistah")}</h3><div class="small">${esc(p.body)}</div><div class="muted small">${fmtD(p.created_at)}</div></div>
+    <div class="acts"><button class="btn btn-outline btn-sm" data-bp-toggle="${p.id}:${p.hidden?"show":"hide"}">${p.hidden?"Unhide":"Hide"}</button><button class="btn btn-red btn-sm" data-bp-del="${p.id}">Delete</button></div></div>`).join("")||'<div class="empty">No posts yet.</div>'}</div>`;
+}
 /* ---- INBOX ---- */
 async function renderInbox(){
   const [sg,rf,ot]=await Promise.all([run(sb.from("sf_suggestions").select("*").order("created_at",{ascending:false}).limit(100)),run(sb.from("sf_referrals").select("*").order("created_at",{ascending:false}).limit(200)),run(sb.from("sf_other_submissions").select("*").order("created_at",{ascending:false}).limit(50))]);if(!sg||!rf||!ot)return;
@@ -363,6 +375,10 @@ document.addEventListener("click",async e=>{
   if(D.anToggle){const a=window._an.find(x=>x.id===D.anToggle);await run(sb.from("sf_announcements").update({published:!a.published}).eq("id",a.id),"Updated");renderAnnounce();return;}
   if(D.anPin){const a=window._an.find(x=>x.id===D.anPin);await run(sb.from("sf_announcements").update({pinned:!a.pinned}).eq("id",a.id),"Updated");renderAnnounce();return;}
   if(D.anDel){if(confirmDel("this announcement")){await run(sb.from("sf_announcements").delete().eq("id",D.anDel),"Deleted");renderAnnounce();}return;}
+  if(D.bpHide){await run(sb.from("sf_posts").update({hidden:true}).eq("id",D.bpHide),"Post hidden");await run(sb.from("sf_reports").update({resolved:true}).eq("post_id",D.bpHide));loadCounts();renderBoards();return;}
+  if(D.bpToggle){const[id,act]=D.bpToggle.split(":");await run(sb.from("sf_posts").update({hidden:act==="hide"}).eq("id",id),"Updated");renderBoards();return;}
+  if(D.bpDel){if(confirmDel("this post")){await run(sb.from("sf_posts").delete().eq("id",D.bpDel),"Deleted");loadCounts();renderBoards();}return;}
+  if(D.repResolve){await run(sb.from("sf_reports").update({resolved:true}).eq("id",D.repResolve),"Dismissed");loadCounts();renderBoards();return;}
   if(D.delRow){const[tb,id]=D.delRow.split(":");if(confirmDel("this entry")){await run(sb.from(tb).delete().eq("id",id),"Deleted");loadCounts();renderInbox();}return;}
   if(D.adminDel){if(confirmDel(D.adminDel+" as an admin")){await run(sb.from("sf_admins").delete().eq("email",D.adminDel),"Removed");renderAdmins();}return;}
 });
