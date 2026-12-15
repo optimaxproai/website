@@ -117,7 +117,7 @@ dialog::backdrop{background:rgba(42,5,72,.55)}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
-const sb = supabase.createClient("https://zdgybkbbwrvelarijeye.supabase.co","sb_publishable_C1cVm0nIpr9V4IG_J7aLsA_W4RLA-Bx",{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+const sb = supabase.createClient("https://zdgybkbbwrvelarijeye.supabase.co","sb_publishable_C1cVm0nIpr9V4IG_J7aLsA_W4RLA-Bx",{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=v=>String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const pad=n=>String(n).padStart(2,"0");
@@ -159,7 +159,7 @@ const confirmDel=(what)=>confirm("Delete "+what+"? This cannot be undone.");
 let email="";
 const lm=(t,c)=>{const m=$("#login-msg");m.textContent=t||"";m.className="msg "+(c||"");};
 $("#email-form").addEventListener("submit",async e=>{e.preventDefault();email=$("#email").value.trim().toLowerCase();
-  const {error}=await sb.auth.signInWithOtp({email,options:{shouldCreateUser:true}});
+  const {error}=await sb.auth.signInWithOtp({email,options:{shouldCreateUser:true,emailRedirectTo:location.origin+location.pathname}});
   if(error){lm("Could not send a code. "+error.message,"err");return;}
   $("#email-form").hidden=true;$("#code-form").hidden=false;$("#login-sub").textContent="Code sent to "+email;lm("");$("#code").focus();});
 $("#code-form").addEventListener("submit",async e=>{e.preventDefault();
