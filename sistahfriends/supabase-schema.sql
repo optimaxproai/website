@@ -328,3 +328,38 @@ drop policy if exists "report insert" on public.sf_reports;
 drop policy if exists "admin all" on public.sf_reports;
 create policy "report insert" on public.sf_reports for insert to authenticated with check (reporter = auth.uid());
 create policy "admin all" on public.sf_reports for all to authenticated using (public.sf_is_admin()) with check (public.sf_is_admin());
+
+
+-- ===== v7: Circle live chat =====
+-- Sistah-Friends Circle live chat. Run in the zdgybkbbwrvelarijeye project AFTER the Circle boards SQL. Safe to re-run.
+
+create table if not exists public.sf_chat (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  circle text not null,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  author_name text,
+  author_photo text,
+  body text not null check (char_length(body) between 1 and 500),
+  hidden boolean not null default false
+);
+create index if not exists sf_chat_circle_idx on public.sf_chat (circle, created_at desc);
+alter table public.sf_chat enable row level security;
+
+drop policy if exists "chat read" on public.sf_chat;
+drop policy if exists "chat post" on public.sf_chat;
+drop policy if exists "chat own delete" on public.sf_chat;
+drop policy if exists "admin all" on public.sf_chat;
+create policy "chat read" on public.sf_chat for select to authenticated using (hidden = false and public.sf_in_circle(circle));
+create policy "chat post" on public.sf_chat for insert to authenticated with check (user_id = auth.uid() and hidden = false and public.sf_in_circle(circle));
+create policy "chat own delete" on public.sf_chat for delete to authenticated using (user_id = auth.uid());
+create policy "admin all" on public.sf_chat for all to authenticated using (public.sf_is_admin()) with check (public.sf_is_admin());
+
+-- let members report chat messages too
+alter table public.sf_reports alter column post_id drop not null;
+alter table public.sf_reports add column if not exists chat_id uuid references public.sf_chat(id) on delete cascade;
+
+-- live updates
+do $$ begin
+  alter publication supabase_realtime add table public.sf_chat;
+exception when duplicate_object then null; end $$;
