@@ -1,5 +1,7 @@
 {
   "redirects": [
-    { "source": "/sistahfriends.html", "destination": "/sistahfriends/", "permanent": false }
+    { "source": "/sistahfriends.html", "destination": "/sistahfriends/", "permanent": false },
+    { "source": "/members.html", "destination": "/sistahfriends/members.html", "permanent": false },
+    { "source": "/admin.html", "destination": "/sistahfriends/admin.html", "permanent": false }
   ]
 }
